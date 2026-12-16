@@ -1,9 +1,10 @@
 import time
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi_problem.handler import add_exception_handler, new_exception_handler
 from rfc9457 import BadRequestProblem, Problem, ServerProblem, UnprocessableProblem
 from slowapi.errors import RateLimitExceeded
@@ -21,6 +22,7 @@ from src.core.limiter import limiter
 from src.core.logger import logger, set_request_id
 
 start_time = time.time()
+FAVICON_PATH = Path(__file__).resolve().parent / "static" / "favicon.ico"
 
 app = FastAPI(
   title="YMCA Permisos API",
@@ -148,6 +150,11 @@ async def health():
     "swagger": "/docs",
     "uptime_seconds": round(time.time() - start_time, 2),
   }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+  return FileResponse(FAVICON_PATH)
 
 
 app.include_router(auth_router, prefix="/api")

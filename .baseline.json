@@ -1,8 +1,8 @@
 {
     "schemaVersion":  1,
-    "baselineVersion":  "0.8.2",
+    "baselineVersion":  "0.8.3",
     "mode":  "local",
-    "installedAt":  "2026-12-16T15:50:55.3732064-03:00",
+    "installedAt":  "2026-12-16T19:41:52.3197799-03:00",
     "skills":  [
                    "memoria",
                    "sql",
@@ -34,6 +34,6 @@
                   ".baseline/skills/sql/references/postgresql.md":  "F689F4AA1EE0D14AFFD515BEC22E57097C7A0B10926588796CE4DC2F6C868B61",
                   ".baseline/skills/sql/references/sqlserver.md":  "3449E00C46571D958871EC60CBAE4D1AEE2D026F8BCA3B36A249BF7B87826629",
                   ".baseline/skills/sql/SKILL.md":  "369582F6F359FA5FA75A8407C63E874DF0B62D2388B6B0C90C1FDD5F47C027E8",
-                  ".baseline/VERSION":  "CEB9B2C03AFB769DF3B1E518520C4E1798E9A3313A1C5FFFFCB054FEF5D6D6FB"
+                  ".baseline/VERSION":  "780363B8EF02FF7E83EB72709F6396B09DEC21A26403BB44F58EA8D6757FE33D"
               }
 }

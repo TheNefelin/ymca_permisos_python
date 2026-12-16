@@ -21,6 +21,12 @@ async def test_config_is_public(anon_client: AsyncClient):
   assert response.status_code == 200
 
 
+async def test_favicon_is_public(anon_client: AsyncClient):
+  response = await anon_client.get("/favicon.ico")
+  assert response.status_code == 200
+  assert response.headers["content-type"].startswith("image/")
+
+
 async def test_collaborators_available_with_session(client: AsyncClient):
   response = await client.get("/api/collaborators")
   assert response.status_code == 200
