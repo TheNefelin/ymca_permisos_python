@@ -1,0 +1,11 @@
+# Dependencias directas de producción. Genera requirements.txt con pip-compile.
+asyncpg
+fastapi
+fastapi-problem
+greenlet
+pydantic-settings
+python-dotenv
+rfc9457
+slowapi
+sqlalchemy
+uvicorn[standard]

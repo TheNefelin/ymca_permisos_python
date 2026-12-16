@@ -1,0 +1,218 @@
+from datetime import datetime
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+T = TypeVar("T")
+
+# ======================================================================
+# Base
+# ======================================================================
+
+
+class AppModel(BaseModel):
+  model_config = ConfigDict(from_attributes=True)
+
+
+# ======================================================================
+# Paginación
+# ======================================================================
+
+
+class PaginationRequest(BaseModel):
+  page: int = Field(default=1, ge=1)
+  limit: int = Field(default=20, ge=1, le=100)
+  search: str | None = None
+
+
+class PaginationResponse(BaseModel, Generic[T]):
+  page: int
+  limit: int
+  total: int
+  items: list[T]
+
+
+# ======================================================================
+# Auth
+# ======================================================================
+
+
+class PublicConfigResponse(BaseModel):
+  google_client_id: str
+
+
+class DevLoginRequest(BaseModel):
+  email: str = Field(min_length=3, max_length=255)
+
+  @field_validator("email")
+  @classmethod
+  def normalize_email(cls, value: str) -> str:
+    return value.strip().lower()
+
+
+class GoogleLoginRequest(BaseModel):
+  access_token: str = Field(min_length=10, max_length=4096)
+
+
+class UserRoleResponse(AppModel):
+  id_user_role: int
+  name: str
+  is_enabled: bool
+  created_at: datetime
+  updated_at: datetime
+
+
+class MeResponse(AppModel):
+  id_user: int
+  email: str
+  picture_url: str | None = None
+  user_role: UserRoleResponse
+
+
+# ======================================================================
+# Usuarios
+# ======================================================================
+
+
+class EnabledRequest(BaseModel):
+  is_enabled: bool
+
+
+class UserCollaboratorResponse(AppModel):
+  id_collaborator: int
+  rut: str
+  first_name: str
+  last_name: str
+
+
+class UserResponse(AppModel):
+  id_user: int
+  email: str
+  is_enabled: bool
+  user_role: UserRoleResponse
+  collaborator: UserCollaboratorResponse | None
+  has_google_identity: bool
+
+
+class UserUpdateRequest(BaseModel):
+  email: str | None = Field(default=None, min_length=3, max_length=255)
+  user_role_id: int | None = Field(default=None, ge=1)
+
+  @field_validator("email")
+  @classmethod
+  def normalize_email(cls, value: str | None) -> str | None:
+    return value.strip().lower() if value else value
+
+
+class UserCreateRequest(BaseModel):
+  email: str = Field(min_length=3, max_length=255)
+  user_role_id: int = Field(ge=1)
+  collaborator_id: int | None = Field(default=None, ge=1)
+
+  @field_validator("email")
+  @classmethod
+  def normalize_email(cls, value: str) -> str:
+    return value.strip().lower()
+
+
+# ======================================================================
+# Roles
+# ======================================================================
+
+
+class UserRoleRequest(BaseModel):
+  name: str = Field(min_length=1, max_length=50)
+
+  @field_validator("name")
+  @classmethod
+  def normalize_name(cls, value: str) -> str:
+    # Sin lowercase: el nombre es identificador y etiqueta a la vez ("Administrador").
+    return value.strip()
+
+
+# ======================================================================
+# Áreas y lugares de trabajo
+# ======================================================================
+
+
+class AreaResponse(AppModel):
+  id_area: int
+  name: str
+  is_enabled: bool
+
+
+class WorkPlaceResponse(AppModel):
+  id_work_place: int
+  name: str
+  code: str | None
+  address: str
+  is_enabled: bool
+  area: AreaResponse
+
+
+class WorkPlaceRequest(BaseModel):
+  area_id: int = Field(ge=1)
+  name: str = Field(min_length=1, max_length=100)
+  code: str | None = Field(default=None, max_length=50)
+  address: str = Field(min_length=1, max_length=255)
+
+  @field_validator("name", "address")
+  @classmethod
+  def strip_text(cls, value: str) -> str:
+    return value.strip()
+
+  @field_validator("code")
+  @classmethod
+  def normalize_code(cls, value: str | None) -> str | None:
+    if value is None:
+      return None
+    return value.strip() or None
+
+
+class AreaRequest(BaseModel):
+  name: str = Field(min_length=1, max_length=100)
+
+  @field_validator("name")
+  @classmethod
+  def strip_name(cls, value: str) -> str:
+    return value.strip()
+
+
+# ======================================================================
+# Colaboradores
+# ======================================================================
+
+
+class UnionStatusResponse(AppModel):
+  id_union_status: int
+  name: str
+  days: int
+
+
+class CollaboratorResponse(AppModel):
+  id_collaborator: int
+  rut: str
+  first_name: str
+  last_name: str
+  maternal_last_name: str | None
+  union_status: UnionStatusResponse
+  work_places: list[WorkPlaceResponse]
+
+
+class CollaboratorRequest(BaseModel):
+  rut: str = Field(min_length=3, max_length=12)
+  first_name: str = Field(min_length=1, max_length=100)
+  last_name: str = Field(min_length=1, max_length=100)
+  maternal_last_name: str | None = Field(default=None, max_length=100)
+  union_status_id: int = Field(ge=1)
+  work_place_ids: list[int] = Field(default_factory=list)
+
+  @field_validator("rut")
+  @classmethod
+  def normalize_rut(cls, value: str) -> str:
+    return value.strip().replace(".", "").upper()
+
+  @field_validator("first_name", "last_name", "maternal_last_name")
+  @classmethod
+  def strip_names(cls, value: str | None) -> str | None:
+    return value.strip() if value else value

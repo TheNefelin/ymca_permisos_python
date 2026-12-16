@@ -1,0 +1,5 @@
+# Runtime + herramientas de test. Genera requirements-dev.txt con pip-compile.
+-r requirements.in
+httpx
+pytest
+pytest-asyncio

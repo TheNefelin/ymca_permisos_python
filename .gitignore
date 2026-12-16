@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# agent-baseline: respaldos de instalacion
+.baseline-backup/
+
+# agent-baseline: checkpoint local (fuera de Git por diseno)
+.baseline/session.md
+
+# agent-baseline: adaptadores de descubrimiento (generados)
+.agents/skills/
+.clinerules/
+.claude/skills/
+.kilocode/

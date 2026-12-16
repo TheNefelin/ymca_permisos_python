@@ -1,0 +1,39 @@
+{
+    "schemaVersion":  1,
+    "baselineVersion":  "0.8.2",
+    "mode":  "local",
+    "installedAt":  "2026-12-16T15:50:55.3732064-03:00",
+    "skills":  [
+                   "memoria",
+                   "sql",
+                   "fastapi"
+               ],
+    "targets":  [
+                    "none"
+                ],
+    "targetFileCreated":  false,
+    "targetPermissionsAdded":  false,
+    "targetFiles":  [
+
+                    ],
+    "files":  {
+                  ".baseline/AGENTS.md":  "4AC0D86833DFA0564EC7D8B67F485AB6EF1418EB4980F01A4E03D7C1E4053C74",
+                  ".baseline/skills/fastapi/references/auth.md":  "7A584E1CEFF0F9ECBA2051330525E569771D7A8FBD74B3CD75CD1DFCD9DA373A",
+                  ".baseline/skills/fastapi/references/configuracion-logging.md":  "F1AF49C2DE92440A18D7739777BEAD33E72C608FD102581EBA5D1A4AD8D3B0A9",
+                  ".baseline/skills/fastapi/references/dtos.md":  "4710EF3E2FF422ADBD4C98EF0165B147CBCCE31E84A2249C6EB5B554EBD8E2EC",
+                  ".baseline/skills/fastapi/references/ejemplo-crud.md":  "885C157290180CB21A45161E5BE23EE6CB1F9D7C4529183C868F103FDBB85678",
+                  ".baseline/skills/fastapi/references/ejemplo-referencia.md":  "AFEA19BD080CE4F5F1211E78F8DBAEC079A6FC13ECA5F05921C1C7854FC229FC",
+                  ".baseline/skills/fastapi/references/email.md":  "45A551C93E4C1D238A47434DE07B1E0C261CC571BA1B20935F96E9246C16E743",
+                  ".baseline/skills/fastapi/references/errores-rfc9457.md":  "A40DFE4F79CC0EC5FC4900C6EDA3CA63FA87AA606294F219AC0E43D7D57B7003",
+                  ".baseline/skills/fastapi/references/modelos.md":  "0D30063C30A1BDE4A8C3C162E5CAC8118B58244C8DEC2F958AC7854BB6D9E2B5",
+                  ".baseline/skills/fastapi/references/rate-limiting.md":  "C90F0F6E2B56F00D2A60653DD8375AA1E1AB0F0258745771C90AF8DA5F5D71AB",
+                  ".baseline/skills/fastapi/references/tests.md":  "C7E755B1AEC1B015E9ED65A0C46890721C328A244832665AE190C8757790EE8F",
+                  ".baseline/skills/fastapi/references/uploads.md":  "4466E96B9D3BD7F30284D749B4B7B3DEAFE5885ED8348DEF63E1A33ED14ADF08",
+                  ".baseline/skills/fastapi/SKILL.md":  "5788E80E50330CD729B19A54AE8A17B695B84840D38001EF0CDD7BDCDA501F2B",
+                  ".baseline/skills/memoria/SKILL.md":  "929E9B06B577A7CF71021C0EED501EBF35627BAE11DDB5E9A9EE946FF8D4D1D4",
+                  ".baseline/skills/sql/references/postgresql.md":  "F689F4AA1EE0D14AFFD515BEC22E57097C7A0B10926588796CE4DC2F6C868B61",
+                  ".baseline/skills/sql/references/sqlserver.md":  "3449E00C46571D958871EC60CBAE4D1AEE2D026F8BCA3B36A249BF7B87826629",
+                  ".baseline/skills/sql/SKILL.md":  "369582F6F359FA5FA75A8407C63E874DF0B62D2388B6B0C90C1FDD5F47C027E8",
+                  ".baseline/VERSION":  "CEB9B2C03AFB769DF3B1E518520C4E1798E9A3313A1C5FFFFCB054FEF5D6D6FB"
+              }
+}

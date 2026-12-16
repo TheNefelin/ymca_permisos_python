@@ -1,0 +1,111 @@
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from src.models import models
+
+
+def _search_filter(search: str):
+  pattern = f"%{search}%"
+  return (
+    models.Collaborator.first_name.ilike(pattern)
+    | models.Collaborator.last_name.ilike(pattern)
+    | models.Collaborator.rut.ilike(pattern)
+  )
+
+
+async def count(db: AsyncSession, search: str = "") -> int:
+  stmt = select(func.count(models.Collaborator.id_collaborator))
+  if search:
+    stmt = stmt.where(_search_filter(search))
+  return (await db.execute(stmt)).scalar_one()
+
+
+async def get_all(db: AsyncSession, page: int = 1, limit: int = 20, search: str = "") -> list[models.Collaborator]:
+  stmt = (
+    select(models.Collaborator)
+    .options(
+      selectinload(models.Collaborator.union_status),
+      selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
+    )
+  )
+  if search:
+    stmt = stmt.where(_search_filter(search))
+  stmt = (
+    stmt.order_by(models.Collaborator.last_name, models.Collaborator.first_name)
+    .offset((page - 1) * limit)
+    .limit(limit)
+  )
+  return list((await db.execute(stmt)).scalars().all())
+
+
+async def get_by_id(db: AsyncSession, id: int) -> models.Collaborator | None:
+  stmt = (
+    select(models.Collaborator)
+    .options(
+      selectinload(models.Collaborator.union_status),
+      selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
+    )
+    .where(models.Collaborator.id_collaborator == id)
+  )
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_by_rut(db: AsyncSession, rut: str, exclude_id: int | None = None) -> models.Collaborator | None:
+  stmt = select(models.Collaborator).where(models.Collaborator.rut == rut)
+  if exclude_id is not None:
+    stmt = stmt.where(models.Collaborator.id_collaborator != exclude_id)
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_union_statuses(db: AsyncSession) -> list[models.UnionStatus]:
+  stmt = select(models.UnionStatus).order_by(models.UnionStatus.name)
+  return list((await db.execute(stmt)).scalars().all())
+
+
+async def get_union_status_by_id(db: AsyncSession, id: int) -> models.UnionStatus | None:
+  return await db.get(models.UnionStatus, id)
+
+
+async def get_work_places_by_ids(db: AsyncSession, ids: list[int]) -> list[models.WorkPlace]:
+  if not ids:
+    return []
+  stmt = select(models.WorkPlace).where(models.WorkPlace.id_work_place.in_(ids))
+  return list((await db.execute(stmt)).scalars().all())
+
+
+async def count_users(db: AsyncSession, collaborator_id: int) -> int:
+  stmt = select(func.count(models.User.id_user)).where(models.User.collaborator_id == collaborator_id)
+  return (await db.execute(stmt)).scalar_one()
+
+
+async def count_permissions(db: AsyncSession, collaborator_id: int) -> int:
+  stmt = select(func.count(models.Permission.id_permission)).where(
+    models.Permission.collaborator_id == collaborator_id
+  )
+  return (await db.execute(stmt)).scalar_one()
+
+
+async def create(db: AsyncSession, data: dict, work_places: list[models.WorkPlace]) -> models.Collaborator:
+  entity = models.Collaborator(**data)
+  entity.work_places = work_places
+  db.add(entity)
+  await db.flush()
+  return await get_by_id(db, entity.id_collaborator)
+
+
+async def update(
+  db: AsyncSession, entity: models.Collaborator, data: dict, work_places: list[models.WorkPlace]
+) -> models.Collaborator:
+  for key, value in data.items():
+    setattr(entity, key, value)
+  entity.work_places = work_places
+  await db.flush()
+  # El FK cambia, pero las relaciones ya cargadas conservan el objeto viejo.
+  db.expire(entity, ["union_status", "work_places"])
+  return await get_by_id(db, entity.id_collaborator)
+
+
+async def delete(db: AsyncSession, entity: models.Collaborator) -> None:
+  await db.delete(entity)
+  await db.flush()
