@@ -16,7 +16,7 @@
 
 ## Comandos
 
-- Tests: `.venv\Scripts\python.exe -m pytest -q`
+- Tests: `.venv\Scripts\python.exe -m pytest -q` (requiere PostgreSQL arriba, vía Docker)
 - Repoblar BD de test: `.venv\Scripts\python.exe repopulate_db.py --test`
 - Repoblar BD real: `.venv\Scripts\python.exe repopulate_db.py` (hace DROP de las tablas `ymca_*`)
 
@@ -27,15 +27,16 @@
 | 2026-12-16 | Aceptado | Programas → áreas + lugares de trabajo (1:N) con N:N a colaboradores; API `/api/areas` y `/api/work-places` |
 | 2026-12-16 | Aceptado | CRUD de áreas y lugares de trabajo con auditoría; el borrado se bloquea si hay dependencias (desactivar en su lugar) |
 | 2026-12-16 | Aceptado | El SN del reloj control vive en `ymca_work_places.code` (único, opcional), no en el área |
+| 2026-12-16 | Aceptado | El seed del repo usa datos ficticios (áreas, lugares, SN, direcciones y usuarios); los reales viven en `postgre_seed.local.sql` del workspace |
 
 ## Pendientes
 
 - Importación de colaboradores desde Excel.
-- Los datos reales de centros viven fuera del repo (`postgre_seed.local.sql`).
 - Migrar la BD real al esquema nuevo.
 - Filtro de colaboradores por área (`area_id` en `/api/collaborators`).
 
 ## Estado
 
-- [ ] ...
-- **Siguiente paso:** ...
+- [x] Esquema, seed, trigger de días, API y tests del dominio completo (89/89).
+- [x] Favicon servido en `/favicon.ico`; agent-baseline 0.8.3.
+- **Siguiente paso:** Importación de colaboradores desde Excel.
