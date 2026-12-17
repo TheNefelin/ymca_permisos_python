@@ -187,6 +187,17 @@ class UnionStatusResponse(AppModel):
   id_union_status: int
   name: str
   days: int
+  is_enabled: bool
+
+
+class UnionStatusRequest(BaseModel):
+  name: str = Field(min_length=1, max_length=30)
+  days: int = Field(ge=0, le=366)
+
+  @field_validator("name")
+  @classmethod
+  def strip_name(cls, value: str) -> str:
+    return value.strip()
 
 
 class CollaboratorResponse(AppModel):
