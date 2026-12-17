@@ -15,6 +15,21 @@ async def test_list_users(client: AsyncClient):
   assert response.json()["total"] == 2
 
 
+async def test_search_users_by_email_name_and_rut(client: AsyncClient, db: AsyncSession):
+  collaborator = models.Collaborator(
+    rut="11111111-1", first_name="Ana", last_name="Pérez", union_status_id=1
+  )
+  db.add(collaborator)
+  await db.flush()
+  db.add(models.User(email="ana@test.com", user_role_id=4, collaborator_id=collaborator.id_collaborator))
+  await db.flush()
+
+  assert (await client.get("/api/users?search=ana@test.com")).json()["total"] == 1
+  assert (await client.get("/api/users?search=Ana")).json()["total"] == 1
+  assert (await client.get("/api/users?search=11111111")).json()["total"] == 1
+  assert (await client.get("/api/users?search=nadie")).json()["total"] == 0
+
+
 async def test_get_user_by_id(client: AsyncClient):
   response = await client.get("/api/users/1")
   assert response.status_code == 200

@@ -92,6 +92,8 @@ class UserResponse(AppModel):
   user_role: UserRoleResponse
   collaborator: UserCollaboratorResponse | None
   has_google_identity: bool
+  created_at: datetime
+  updated_at: datetime
 
 
 class UserUpdateRequest(BaseModel):
@@ -139,6 +141,8 @@ class AreaResponse(AppModel):
   id_area: int
   name: str
   is_enabled: bool
+  created_at: datetime
+  updated_at: datetime
 
 
 class WorkPlaceResponse(AppModel):
@@ -148,6 +152,8 @@ class WorkPlaceResponse(AppModel):
   address: str
   is_enabled: bool
   area: AreaResponse
+  created_at: datetime
+  updated_at: datetime
 
 
 class WorkPlaceRequest(BaseModel):
@@ -188,6 +194,8 @@ class UnionStatusResponse(AppModel):
   name: str
   days: int
   is_enabled: bool
+  created_at: datetime
+  updated_at: datetime
 
 
 class UnionStatusRequest(BaseModel):
@@ -208,6 +216,8 @@ class CollaboratorResponse(AppModel):
   maternal_last_name: str | None
   union_status: UnionStatusResponse
   work_places: list[WorkPlaceResponse]
+  created_at: datetime
+  updated_at: datetime
 
 
 class CollaboratorRequest(BaseModel):

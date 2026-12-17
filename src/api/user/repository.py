@@ -1,14 +1,28 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.models import models
 
 
+def _search_filter(search: str):
+  pattern = f"%{search}%"
+  return or_(
+    models.User.email.ilike(pattern),
+    models.Collaborator.rut.ilike(pattern),
+    models.Collaborator.first_name.ilike(pattern),
+    models.Collaborator.last_name.ilike(pattern),
+    models.Collaborator.maternal_last_name.ilike(pattern),
+  )
+
+
 async def count(db: AsyncSession, search: str = "") -> int:
   stmt = select(func.count(models.User.id_user))
   if search:
-    stmt = stmt.where(models.User.email.ilike(f"%{search}%"))
+    stmt = (
+      stmt.outerjoin(models.Collaborator, models.User.collaborator_id == models.Collaborator.id_collaborator)
+      .where(_search_filter(search))
+    )
   return (await db.execute(stmt)).scalar_one()
 
 
@@ -18,7 +32,10 @@ async def get_all(db: AsyncSession, page: int = 1, limit: int = 20, search: str 
     selectinload(models.User.collaborator),
   )
   if search:
-    stmt = stmt.where(models.User.email.ilike(f"%{search}%"))
+    stmt = (
+      stmt.outerjoin(models.Collaborator, models.User.collaborator_id == models.Collaborator.id_collaborator)
+      .where(_search_filter(search))
+    )
   stmt = stmt.order_by(models.User.email).offset((page - 1) * limit).limit(limit)
   return list((await db.execute(stmt)).scalars().all())
 
