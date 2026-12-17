@@ -13,9 +13,12 @@ from . import repository
 _RUT_PATTERN = re.compile(r"^[0-9]{1,8}-[0-9K]$")
 
 
-async def get_all(db: AsyncSession, page: int = 1, limit: int = 20, search: str = "") -> dtos.PaginationResponse[dtos.CollaboratorResponse]:
-  total = await repository.count(db, search)
-  entities = await repository.get_all(db, page, limit, search)
+async def get_all(
+  db: AsyncSession, page: int = 1, limit: int = 20, search: str = "",
+  area_id: int | None = None, work_place_id: int | None = None,
+) -> dtos.PaginationResponse[dtos.CollaboratorResponse]:
+  total = await repository.count(db, search, area_id, work_place_id)
+  entities = await repository.get_all(db, page, limit, search, area_id, work_place_id)
   items = [dtos.CollaboratorResponse.model_validate(e) for e in entities]
   return dtos.PaginationResponse(page=page, limit=limit, total=total, items=items)
 

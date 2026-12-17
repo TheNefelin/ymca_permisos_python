@@ -55,6 +55,27 @@ async def test_search_collaborators(client: AsyncClient, db: AsyncSession):
   assert (await client.get("/api/collaborators?search=nadie")).json()["total"] == 0
 
 
+async def test_filter_collaborators_by_area_and_work_place(client: AsyncClient, db: AsyncSession):
+  north = await _seed_work_place(db, area_name="ÁREA NORTE", name="LUGAR UNO")
+  south = await _seed_work_place(
+    db, area_name="ÁREA SUR", name="LUGAR DOS", address="CALLE SUR 456, CIUDAD TEST"
+  )
+  in_north = models.Collaborator(rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
+  in_north.work_places.append(north)
+  in_south = models.Collaborator(rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
+  in_south.work_places.append(south)
+  db.add_all([in_north, in_south])
+  await db.flush()
+
+  by_area = (await client.get(f"/api/collaborators?area_id={south.area_id}")).json()
+  assert by_area["total"] == 1
+  assert by_area["items"][0]["last_name"] == "Sur"
+
+  by_work_place = (await client.get(f"/api/collaborators?work_place_id={north.id_work_place}")).json()
+  assert by_work_place["total"] == 1
+  assert by_work_place["items"][0]["last_name"] == "Norte"
+
+
 async def test_get_collaborator_by_id(client: AsyncClient, db: AsyncSession):
   collaborator = await _seed_collaborator(db)
 

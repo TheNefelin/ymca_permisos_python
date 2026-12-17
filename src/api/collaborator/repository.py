@@ -14,14 +14,30 @@ def _search_filter(search: str):
   )
 
 
-async def count(db: AsyncSession, search: str = "") -> int:
+def _relation_filters(area_id: int | None, work_place_id: int | None):
+  filters = []
+  if area_id is not None:
+    filters.append(models.Collaborator.work_places.any(models.WorkPlace.area_id == area_id))
+  if work_place_id is not None:
+    filters.append(models.Collaborator.work_places.any(models.WorkPlace.id_work_place == work_place_id))
+  return filters
+
+
+async def count(
+  db: AsyncSession, search: str = "", area_id: int | None = None, work_place_id: int | None = None
+) -> int:
   stmt = select(func.count(models.Collaborator.id_collaborator))
   if search:
     stmt = stmt.where(_search_filter(search))
+  for filter_ in _relation_filters(area_id, work_place_id):
+    stmt = stmt.where(filter_)
   return (await db.execute(stmt)).scalar_one()
 
 
-async def get_all(db: AsyncSession, page: int = 1, limit: int = 20, search: str = "") -> list[models.Collaborator]:
+async def get_all(
+  db: AsyncSession, page: int = 1, limit: int = 20, search: str = "",
+  area_id: int | None = None, work_place_id: int | None = None,
+) -> list[models.Collaborator]:
   stmt = (
     select(models.Collaborator)
     .options(
@@ -31,6 +47,8 @@ async def get_all(db: AsyncSession, page: int = 1, limit: int = 20, search: str 
   )
   if search:
     stmt = stmt.where(_search_filter(search))
+  for filter_ in _relation_filters(area_id, work_place_id):
+    stmt = stmt.where(filter_)
   stmt = (
     stmt.order_by(models.Collaborator.last_name, models.Collaborator.first_name)
     .offset((page - 1) * limit)

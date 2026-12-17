@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT
 
@@ -27,9 +27,13 @@ router = APIRouter(
 )
 async def get_collaborators(
   params: Annotated[dtos.PaginationRequest, Depends()],
+  area_id: int | None = Query(default=None, ge=1, description="Filtra por área"),
+  work_place_id: int | None = Query(default=None, ge=1, description="Filtra por lugar de trabajo"),
   db: AsyncSession = Depends(get_db),
 ):
-  return await service.get_all(db, params.page, params.limit, params.search or "")
+  return await service.get_all(
+    db, params.page, params.limit, params.search or "", area_id, work_place_id
+  )
 
 
 @router.get(
