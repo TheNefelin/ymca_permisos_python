@@ -30,6 +30,7 @@
 | 2026-12-16 | Aceptado | El seed del repo usa datos ficticios (áreas, lugares, SN, direcciones y usuarios); los reales viven en `postgre_seed.local.sql` del workspace |
 | 2026-12-17 | Aceptado | CRUD del catálogo de estatus sindicales (`/api/union-statuses`); el borrado se bloquea si hay colaboradores (desactivar) |
 | 2026-12-17 | Aceptado | Los responses exponen `created_at`/`updated_at` de la entidad, como en roles |
+| 2026-12-17 | Aceptado | API de lectura de permisos por colaborador y año (lista paginada + resumen de cupo) |
 
 ## Pendientes
 
@@ -40,7 +41,7 @@
 
 ## Estado
 
-- [x] Esquema, seed, trigger de días, API y tests del dominio completo (102/102).
+- [x] Esquema, seed, trigger de días, API y tests del dominio completo (105/105).
 - [x] CRUD de estatus sindicales con bloqueo de borrado si hay colaboradores.
 - [x] Favicon servido en `/favicon.ico`; agent-baseline 0.8.3.
 - **Siguiente paso:** Importación de colaboradores desde Excel.

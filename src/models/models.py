@@ -192,6 +192,10 @@ class Permission(Base):
   created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
   updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
+  collaborator: Mapped["Collaborator"] = relationship()
+  permission_period: Mapped["PermissionPeriod"] = relationship()
+  permission_status: Mapped["PermissionStatus"] = relationship()
+
 
 # ======================================================================
 # Auditoría

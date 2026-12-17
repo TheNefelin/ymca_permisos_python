@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -237,3 +237,37 @@ class CollaboratorRequest(BaseModel):
   @classmethod
   def strip_names(cls, value: str | None) -> str | None:
     return value.strip() if value else value
+
+
+# ======================================================================
+# Permisos
+# ======================================================================
+
+
+class PermissionPeriodResponse(AppModel):
+  id_permission_period: int
+  name: str
+  value: float
+
+
+class PermissionStatusResponse(AppModel):
+  id_permission_status: int
+  name: str
+  counts_toward_limit: bool
+
+
+class PermissionResponse(AppModel):
+  id_permission: int
+  permission_date: date
+  permission_period: PermissionPeriodResponse
+  permission_status: PermissionStatusResponse
+  created_at: datetime
+  updated_at: datetime
+
+
+class PermissionSummaryResponse(BaseModel):
+  year: int
+  limit_days: int
+  used_days: float
+  remaining_days: float
+  total_permissions: int
