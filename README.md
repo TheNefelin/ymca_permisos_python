@@ -1,6 +1,6 @@
-# YMCA Permisos — Base de datos (Python 3.12.x + PostgreSQL)
+# YMCA Permisos API (Python 3.12 + FastAPI + PostgreSQL)
 
-Script para reconstruir la base de datos desde los archivos `.sql`.
+API de gestión de permisos de YMCA. Este README cubre el entorno, la base de datos (`.sql`) y los tests; el modelo de datos y las decisiones viven en `DEVELOPMENT.md`.
 
 ## Requisitos
 

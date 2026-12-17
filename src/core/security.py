@@ -79,6 +79,26 @@ async def require_admin(user: models.User = Depends(get_current_user)) -> models
   return user
 
 
+async def get_work_place_scope(
+  user: models.User = Depends(get_current_user),
+  db: AsyncSession = Depends(get_db),
+) -> list[int] | None:
+  """Lugares de trabajo visibles para el usuario.
+
+  `None` = sin restricción (Administrador/a). Una lista (posiblemente vacía)
+  = solo colaboradores asociados a esos lugares.
+  """
+  if user.user_role.name == ADMIN_ROLE_NAME:
+    return None
+  if user.collaborator_id is None:
+    return []
+
+  stmt = select(models.CollaboratorWorkPlace.work_place_id).where(
+    models.CollaboratorWorkPlace.collaborator_id == user.collaborator_id
+  )
+  return list((await db.execute(stmt)).scalars().all())
+
+
 async def verify_csrf(request: Request, x_csrf_token: str | None = Header(default=None)) -> None:
   """Doble envío: cookie legible vs header. Solo exige si ya existe la cookie CSRF."""
   if request.method in ("GET", "HEAD", "OPTIONS"):

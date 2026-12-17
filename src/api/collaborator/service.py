@@ -16,15 +16,18 @@ _RUT_PATTERN = re.compile(r"^[0-9]{1,8}-[0-9K]$")
 async def get_all(
   db: AsyncSession, page: int = 1, limit: int = 20, search: str = "",
   area_id: int | None = None, work_place_id: int | None = None,
+  work_place_scope: list[int] | None = None,
 ) -> dtos.PaginationResponse[dtos.CollaboratorResponse]:
-  total = await repository.count(db, search, area_id, work_place_id)
-  entities = await repository.get_all(db, page, limit, search, area_id, work_place_id)
+  total = await repository.count(db, search, area_id, work_place_id, work_place_scope)
+  entities = await repository.get_all(db, page, limit, search, area_id, work_place_id, work_place_scope)
   items = [dtos.CollaboratorResponse.model_validate(e) for e in entities]
   return dtos.PaginationResponse(page=page, limit=limit, total=total, items=items)
 
 
-async def get_by_id(db: AsyncSession, id: int) -> dtos.CollaboratorResponse:
-  entity = await repository.get_by_id(db, id)
+async def get_by_id(
+  db: AsyncSession, id: int, work_place_scope: list[int] | None = None
+) -> dtos.CollaboratorResponse:
+  entity = await repository.get_by_id(db, id, work_place_scope)
   if not entity:
     raise NotFoundError("Colaborador")
   return dtos.CollaboratorResponse.model_validate(entity)

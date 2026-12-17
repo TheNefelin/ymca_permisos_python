@@ -1,6 +1,8 @@
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.security import get_current_user
+from src.main import app
 from src.models import models
 
 
@@ -208,3 +210,45 @@ async def test_delete_collaborator_with_user(client: AsyncClient, db: AsyncSessi
 
   response = await client.delete(f"/api/collaborators/{collaborator.id_collaborator}")
   assert response.status_code == 409
+
+
+async def test_list_collaborators_scoped_to_user_work_places(client: AsyncClient, db: AsyncSession):
+  north = await _seed_work_place(db, area_name="ÁREA NORTE", name="LUGAR NORTE")
+  south = await _seed_work_place(
+    db, area_name="ÁREA SUR", name="LUGAR SUR", address="CALLE SUR 456, CIUDAD TEST"
+  )
+
+  viewer = models.Collaborator(rut="33333333-3", first_name="Dir", last_name="Actor", union_status_id=1)
+  viewer.work_places.append(north)
+  db.add(viewer)
+  await db.flush()
+
+  director_role = await db.get(models.UserRole, 2)
+  director = models.User(
+    email="director@test.com", user_role=director_role, collaborator_id=viewer.id_collaborator
+  )
+  in_north = models.Collaborator(rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
+  in_north.work_places.append(north)
+  in_south = models.Collaborator(rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
+  in_south.work_places.append(south)
+  db.add_all([director, in_north, in_south])
+  await db.flush()
+
+  app.dependency_overrides[get_current_user] = lambda: director
+
+  body = (await client.get("/api/collaborators")).json()
+  assert {item["rut"] for item in body["items"]} == {"11111111-1", "33333333-3"}
+
+
+async def test_list_collaborators_scoped_without_collaborator(client: AsyncClient, db: AsyncSession):
+  await _seed_collaborator(db)
+
+  director_role = await db.get(models.UserRole, 2)
+  director = models.User(email="director@test.com", user_role=director_role)
+  db.add(director)
+  await db.flush()
+
+  app.dependency_overrides[get_current_user] = lambda: director
+
+  body = (await client.get("/api/collaborators")).json()
+  assert body["total"] == 0

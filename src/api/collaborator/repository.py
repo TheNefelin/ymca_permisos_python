@@ -14,22 +14,29 @@ def _search_filter(search: str):
   )
 
 
-def _relation_filters(area_id: int | None, work_place_id: int | None):
+def _relation_filters(
+  area_id: int | None, work_place_id: int | None, work_place_scope: list[int] | None = None
+):
   filters = []
   if area_id is not None:
     filters.append(models.Collaborator.work_places.any(models.WorkPlace.area_id == area_id))
   if work_place_id is not None:
     filters.append(models.Collaborator.work_places.any(models.WorkPlace.id_work_place == work_place_id))
+  if work_place_scope is not None:
+    filters.append(
+      models.Collaborator.work_places.any(models.WorkPlace.id_work_place.in_(work_place_scope))
+    )
   return filters
 
 
 async def count(
-  db: AsyncSession, search: str = "", area_id: int | None = None, work_place_id: int | None = None
+  db: AsyncSession, search: str = "", area_id: int | None = None,
+  work_place_id: int | None = None, work_place_scope: list[int] | None = None,
 ) -> int:
   stmt = select(func.count(models.Collaborator.id_collaborator))
   if search:
     stmt = stmt.where(_search_filter(search))
-  for filter_ in _relation_filters(area_id, work_place_id):
+  for filter_ in _relation_filters(area_id, work_place_id, work_place_scope):
     stmt = stmt.where(filter_)
   return (await db.execute(stmt)).scalar_one()
 
@@ -37,6 +44,7 @@ async def count(
 async def get_all(
   db: AsyncSession, page: int = 1, limit: int = 20, search: str = "",
   area_id: int | None = None, work_place_id: int | None = None,
+  work_place_scope: list[int] | None = None,
 ) -> list[models.Collaborator]:
   stmt = (
     select(models.Collaborator)
@@ -47,7 +55,7 @@ async def get_all(
   )
   if search:
     stmt = stmt.where(_search_filter(search))
-  for filter_ in _relation_filters(area_id, work_place_id):
+  for filter_ in _relation_filters(area_id, work_place_id, work_place_scope):
     stmt = stmt.where(filter_)
   stmt = (
     stmt.order_by(models.Collaborator.last_name, models.Collaborator.first_name)
@@ -57,7 +65,9 @@ async def get_all(
   return list((await db.execute(stmt)).scalars().all())
 
 
-async def get_by_id(db: AsyncSession, id: int) -> models.Collaborator | None:
+async def get_by_id(
+  db: AsyncSession, id: int, work_place_scope: list[int] | None = None
+) -> models.Collaborator | None:
   stmt = (
     select(models.Collaborator)
     .options(
@@ -66,6 +76,10 @@ async def get_by_id(db: AsyncSession, id: int) -> models.Collaborator | None:
     )
     .where(models.Collaborator.id_collaborator == id)
   )
+  if work_place_scope is not None:
+    stmt = stmt.where(
+      models.Collaborator.work_places.any(models.WorkPlace.id_work_place.in_(work_place_scope))
+    )
   return (await db.execute(stmt)).scalar_one_or_none()
 
 

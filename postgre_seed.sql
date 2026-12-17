@@ -18,10 +18,10 @@ BEGIN;
 
 -- Areas (agrupan los lugares de trabajo). Datos ficticios.
 INSERT INTO ymca_areas (name, is_enabled) VALUES
-  (E'ÁREA A', TRUE),
-  (E'ÁREA B', TRUE),
-  (E'ÁREA C', TRUE),
-  (E'ÁREA D', TRUE)
+  (E'Área A', TRUE),
+  (E'Área B', TRUE),
+  (E'Área C', TRUE),
+  (E'Área D', TRUE)
 ON CONFLICT DO NOTHING;
 
 -- Work places. Datos ficticios para el repo público: los reales viven en
@@ -29,28 +29,28 @@ ON CONFLICT DO NOTHING;
 INSERT INTO ymca_work_places (area_id, name, code, address, is_enabled)
 SELECT a.id_area, x.name, x.code, x.address, TRUE
 FROM (VALUES
-  (E'ÁREA A', E'LUGAR DE TRABAJO 01', E'SN-0001', E'DIRECCIÓN FICTICIA 101, CIUDAD DE EJEMPLO'),
-  (E'ÁREA B', E'LUGAR DE TRABAJO 02', E'SN-0002', E'DIRECCIÓN FICTICIA 102, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 03', E'SN-0003', E'DIRECCIÓN FICTICIA 103, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 04', E'SN-0004', E'DIRECCIÓN FICTICIA 104, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 05', E'SN-0005', E'DIRECCIÓN FICTICIA 105, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 06', E'SN-0006', E'DIRECCIÓN FICTICIA 106, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 07', E'SN-0007', E'DIRECCIÓN FICTICIA 107, CIUDAD DE EJEMPLO'),
-  (E'ÁREA D', E'LUGAR DE TRABAJO 08', E'SN-0008', E'DIRECCIÓN FICTICIA 108, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 09', E'SN-0009', E'DIRECCIÓN FICTICIA 109, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 10', E'SN-0010', E'DIRECCIÓN FICTICIA 110, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 11', E'SN-0011', E'DIRECCIÓN FICTICIA 111, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 12', E'SN-0012', E'DIRECCIÓN FICTICIA 112, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 13', E'SN-0013', E'DIRECCIÓN FICTICIA 113, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 14', E'SN-0014', E'DIRECCIÓN FICTICIA 114, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 15', E'SN-0015', E'DIRECCIÓN FICTICIA 115, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 16', E'SN-0016', E'DIRECCIÓN FICTICIA 116, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 17', E'SN-0017', E'DIRECCIÓN FICTICIA 117, CIUDAD DE EJEMPLO'),
-  (E'ÁREA C', E'LUGAR DE TRABAJO 18', E'SN-0018', E'DIRECCIÓN FICTICIA 118, CIUDAD DE EJEMPLO'),
-  (E'ÁREA B', E'LUGAR DE TRABAJO 19', E'SN-0019', E'DIRECCIÓN FICTICIA 119, CIUDAD DE EJEMPLO'),
-  (E'ÁREA B', E'LUGAR DE TRABAJO 20', E'SN-0020', E'DIRECCIÓN FICTICIA 120, CIUDAD DE EJEMPLO'),
-  (E'ÁREA B', E'LUGAR DE TRABAJO 21', E'SN-0021', E'DIRECCIÓN FICTICIA 121, CIUDAD DE EJEMPLO'),
-  (E'ÁREA A', E'LUGAR DE TRABAJO 22', E'SN-0022', E'DIRECCIÓN FICTICIA 122, CIUDAD DE EJEMPLO')
+  (E'Área A', E'Lugar de Trabajo 01', E'SN-0001', E'Dirección Ficticia 101, Ciudad de Ejemplo'),
+  (E'Área B', E'Lugar de Trabajo 02', E'SN-0002', E'Dirección Ficticia 102, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 03', E'SN-0003', E'Dirección Ficticia 103, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 04', E'SN-0004', E'Dirección Ficticia 104, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 05', E'SN-0005', E'Dirección Ficticia 105, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 06', E'SN-0006', E'Dirección Ficticia 106, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 07', E'SN-0007', E'Dirección Ficticia 107, Ciudad de Ejemplo'),
+  (E'Área D', E'Lugar de Trabajo 08', E'SN-0008', E'Dirección Ficticia 108, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 09', E'SN-0009', E'Dirección Ficticia 109, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 10', E'SN-0010', E'Dirección Ficticia 110, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 11', E'SN-0011', E'Dirección Ficticia 111, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 12', E'SN-0012', E'Dirección Ficticia 112, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 13', E'SN-0013', E'Dirección Ficticia 113, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 14', E'SN-0014', E'Dirección Ficticia 114, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 15', E'SN-0015', E'Dirección Ficticia 115, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 16', E'SN-0016', E'Dirección Ficticia 116, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 17', E'SN-0017', E'Dirección Ficticia 117, Ciudad de Ejemplo'),
+  (E'Área C', E'Lugar de Trabajo 18', E'SN-0018', E'Dirección Ficticia 118, Ciudad de Ejemplo'),
+  (E'Área B', E'Lugar de Trabajo 19', E'SN-0019', E'Dirección Ficticia 119, Ciudad de Ejemplo'),
+  (E'Área B', E'Lugar de Trabajo 20', E'SN-0020', E'Dirección Ficticia 120, Ciudad de Ejemplo'),
+  (E'Área B', E'Lugar de Trabajo 21', E'SN-0021', E'Dirección Ficticia 121, Ciudad de Ejemplo'),
+  (E'Área A', E'Lugar de Trabajo 22', E'SN-0022', E'Dirección Ficticia 122, Ciudad de Ejemplo')
 ) AS x(area_name, name, code, address)
 JOIN ymca_areas a ON a.name = x.area_name
 ON CONFLICT DO NOTHING;
@@ -85,7 +85,6 @@ FROM (VALUES
   (E'19074688-7', E'Nami', E'Belle', E'Orange', E'No sindicalizado'),
   (E'24060376-4', E'Bulma', E'Brief', E'Capsule', E'No sindicalizado'),
   (E'12961630-K', E'Leorio', E'Paladiknight', E'Medic', E'Sindicalizado'),
-  -- Cuentas de ejemplo con correos ficticios (example.com no entrega correo).
   (E'12345678-5', E'Admin', E'YMCA', NULL, E'No sindicalizado'),
   (E'11111111-1', E'Director', E'YMCA', NULL, E'No sindicalizado'),
   (E'22222222-2', E'Secretario', E'YMCA', NULL, E'No sindicalizado'),
@@ -99,31 +98,31 @@ ON CONFLICT (rut) DO NOTHING;
 INSERT INTO ymca_collaborator_work_places (collaborator_id, work_place_id)
 SELECT c.id_collaborator, w.id_work_place
 FROM (VALUES
-  (E'19866024-8', E'LUGAR DE TRABAJO 22'),
-  (E'10620223-0', E'LUGAR DE TRABAJO 22'),
-  (E'12158480-8', E'LUGAR DE TRABAJO 22'),
-  (E'26026717-5', E'LUGAR DE TRABAJO 22'),
-  (E'11883910-2', E'LUGAR DE TRABAJO 22'),
-  (E'17075310-0', E'LUGAR DE TRABAJO 22'),
-  (E'23244500-9', E'LUGAR DE TRABAJO 22'),
-  (E'13154104-K', E'LUGAR DE TRABAJO 22'),
-  (E'11075745-K', E'LUGAR DE TRABAJO 22'),
-  (E'16418275-4', E'LUGAR DE TRABAJO 22'),
-  (E'13468605-7', E'LUGAR DE TRABAJO 02'),
-  (E'12952451-0', E'LUGAR DE TRABAJO 02'),
-  (E'15303905-4', E'LUGAR DE TRABAJO 02'),
-  (E'10999883-4', E'LUGAR DE TRABAJO 02'),
-  (E'26841570-K', E'LUGAR DE TRABAJO 22'),
-  (E'24206344-9', E'LUGAR DE TRABAJO 22'),
-  (E'15031971-4', E'LUGAR DE TRABAJO 22'),
-  (E'19074688-7', E'LUGAR DE TRABAJO 22'),
-  (E'24060376-4', E'LUGAR DE TRABAJO 22'),
-  (E'12961630-K', E'LUGAR DE TRABAJO 04'),
-  (E'19866024-8', E'LUGAR DE TRABAJO 22'),
-  (E'10620223-0', E'LUGAR DE TRABAJO 22'),
-  (E'13468605-7', E'LUGAR DE TRABAJO 04'),
-  (E'10999883-4', E'LUGAR DE TRABAJO 09'),
-  (E'24206344-9', E'LUGAR DE TRABAJO 02')
+  (E'19866024-8', E'Lugar de Trabajo 22'),
+  (E'10620223-0', E'Lugar de Trabajo 22'),
+  (E'12158480-8', E'Lugar de Trabajo 22'),
+  (E'26026717-5', E'Lugar de Trabajo 22'),
+  (E'11883910-2', E'Lugar de Trabajo 22'),
+  (E'17075310-0', E'Lugar de Trabajo 22'),
+  (E'23244500-9', E'Lugar de Trabajo 22'),
+  (E'13154104-K', E'Lugar de Trabajo 22'),
+  (E'11075745-K', E'Lugar de Trabajo 22'),
+  (E'16418275-4', E'Lugar de Trabajo 22'),
+  (E'13468605-7', E'Lugar de Trabajo 02'),
+  (E'12952451-0', E'Lugar de Trabajo 02'),
+  (E'15303905-4', E'Lugar de Trabajo 02'),
+  (E'10999883-4', E'Lugar de Trabajo 02'),
+  (E'26841570-K', E'Lugar de Trabajo 22'),
+  (E'24206344-9', E'Lugar de Trabajo 22'),
+  (E'15031971-4', E'Lugar de Trabajo 22'),
+  (E'19074688-7', E'Lugar de Trabajo 22'),
+  (E'24060376-4', E'Lugar de Trabajo 22'),
+  (E'12961630-K', E'Lugar de Trabajo 04'),
+  (E'19866024-8', E'Lugar de Trabajo 22'),
+  (E'10620223-0', E'Lugar de Trabajo 22'),
+  (E'13468605-7', E'Lugar de Trabajo 04'),
+  (E'10999883-4', E'Lugar de Trabajo 09'),
+  (E'24206344-9', E'Lugar de Trabajo 02')
 ) AS x(rut, work_place_name)
 JOIN ymca_collaborators c ON c.rut = x.rut
 JOIN ymca_work_places w ON w.name = x.work_place_name
