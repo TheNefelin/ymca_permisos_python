@@ -1,5 +1,6 @@
 from datetime import date
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.collaborator import service as collaborator_service
@@ -14,6 +15,21 @@ from . import repository
 REQUESTED_STATUS = "Solicitado"
 GRANTED_STATUS = "Concedido"
 CANCELED_STATUS = "Cancelado"
+
+
+def _lock_key(collaborator_id: int, year: int) -> int:
+  # Namespace propio, distinto del lock de administradores (20261215).
+  return 700_000_000 + collaborator_id * 10_000 + year
+
+
+async def _lock_collaborator_years(
+  db: AsyncSession, collaborator_id: int, years: set[int]
+) -> None:
+  """Serializa altas y cambios de estado del mismo colaborador y año (evita carreras de cupo)."""
+  for year in sorted(years):
+    await db.execute(
+      text("SELECT pg_advisory_xact_lock(:key)"), {"key": _lock_key(collaborator_id, year)}
+    )
 
 
 def _to_response(entity) -> dtos.PermissionResponse:
@@ -54,6 +70,7 @@ async def get_summary(
   collaborator = await collaborator_service.get_by_id(db, collaborator_id, work_place_scope)
 
   used_days = float(await repository.sum_used_days(db, collaborator_id, year))
+  pending_days = float(await repository.sum_pending_days(db, collaborator_id, year))
   limit_days = collaborator.union_status.days
   total = await repository.count(db, collaborator_id, year)
 
@@ -61,6 +78,7 @@ async def get_summary(
     year=year,
     limit_days=limit_days,
     used_days=used_days,
+    pending_days=pending_days,
     remaining_days=round(limit_days - used_days, 1),
     total_permissions=total,
   )
@@ -104,6 +122,10 @@ async def create(db: AsyncSession, data: dtos.PermissionRequest) -> dtos.Permiss
   if len(periods) != len(period_ids):
     raise NotFoundError("Jornada")
   values = {p.id_permission_period: float(p.value) for p in periods}
+
+  await _lock_collaborator_years(
+    db, data.collaborator_id, {d.permission_date.year for d in data.details}
+  )
 
   # Una fecha admite 1 jornada completa, o a lo más 1 AM + 1 PM.
   total_by_date: dict[date, float] = {}
@@ -170,6 +192,10 @@ async def grant(db: AsyncSession, id: int) -> dtos.PermissionResponse:
   if entity.permission_status.name != REQUESTED_STATUS:
     raise BadRequestError("Solo se puede conceder un permiso en estado Solicitado")
 
+  await _lock_collaborator_years(
+    db, entity.collaborator_id, {d.permission_date.year for d in entity.details}
+  )
+
   old_status = entity.permission_status_id
   entity = await repository.update(
     db, entity, {"permission_status_id": await _get_status_id(db, GRANTED_STATUS)}
@@ -194,6 +220,10 @@ async def cancel(db: AsyncSession, id: int, role_name: str) -> dtos.PermissionRe
   # Por ahora Director y Secretario comparten permisos; un concedido solo lo anula Admin.
   if entity.permission_status.name == GRANTED_STATUS and role_name != ADMIN_ROLE_NAME:
     raise ForbiddenError("Solo Administrador/a puede anular un permiso concedido")
+
+  await _lock_collaborator_years(
+    db, entity.collaborator_id, {d.permission_date.year for d in entity.details}
+  )
 
   old_status = entity.permission_status_id
   entity = await repository.update(

@@ -2,9 +2,11 @@ from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import extract, func, select, tuple_
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.core.exceptions import BadRequestError, ConflictError
 from src.models import models
 
 
@@ -81,6 +83,33 @@ async def sum_used_days(db: AsyncSession, collaborator_id: int, year: int) -> De
       models.PermissionDetail.collaborator_id == collaborator_id,
       extract("year", models.PermissionDetail.permission_date) == year,
       models.PermissionStatus.counts_toward_limit,
+    )
+  )
+  return (await db.execute(stmt)).scalar_one()
+
+
+async def sum_pending_days(db: AsyncSession, collaborator_id: int, year: int) -> Decimal:
+  """Días de solicitudes abiertas (Solicitado), que aún no consumen cupo."""
+  stmt = (
+    select(func.coalesce(func.sum(models.PermissionPeriod.value), 0))
+    .select_from(models.PermissionDetail)
+    .join(
+      models.Permission,
+      models.Permission.id_permission == models.PermissionDetail.permission_id,
+    )
+    .join(
+      models.PermissionPeriod,
+      models.PermissionDetail.permission_period_id == models.PermissionPeriod.id_permission_period,
+    )
+    .join(
+      models.PermissionStatus,
+      models.Permission.permission_status_id == models.PermissionStatus.id_permission_status,
+    )
+    .where(
+      models.PermissionDetail.collaborator_id == collaborator_id,
+      extract("year", models.PermissionDetail.permission_date) == year,
+      models.PermissionStatus.is_final.is_(False),
+      models.PermissionStatus.counts_toward_limit.is_(False),
     )
   )
   return (await db.execute(stmt)).scalar_one()
@@ -185,14 +214,30 @@ async def create(
     )
     for detail in details
   ])
-  await db.flush()
+  try:
+    await db.flush()
+  except DBAPIError as error:
+    _translate_db_error(error)
   return await get_by_id(db, entity.id_permission)
 
 
 async def update(db: AsyncSession, entity: models.Permission, data: dict) -> models.Permission:
   for key, value in data.items():
     setattr(entity, key, value)
-  await db.flush()
+  try:
+    await db.flush()
+  except DBAPIError as error:
+    _translate_db_error(error)
   # El estado cambió: la relación ya cargada conserva el objeto viejo.
   db.expire(entity, ["permission_status"])
   return await get_by_id(db, entity.id_permission)
+
+
+def _translate_db_error(error: DBAPIError) -> None:
+  """Convierte las excepciones de los triggers de la BD en errores de negocio."""
+  message = str(error.orig)
+  if "Ya existe un permiso activo" in message:
+    raise ConflictError("Ya existe un permiso activo para esa fecha y jornada") from error
+  if "Límite de días de permiso excedido" in message:
+    raise BadRequestError("Se excede el tope anual de días de permiso") from error
+  raise error

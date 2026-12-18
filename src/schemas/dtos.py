@@ -297,6 +297,7 @@ class PermissionSummaryResponse(BaseModel):
   year: int
   limit_days: int
   used_days: float
+  pending_days: float
   remaining_days: float
   total_permissions: int
 

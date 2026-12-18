@@ -98,6 +98,7 @@ async def test_permission_summary_counts_only_granted(client: AsyncClient, db: A
     "year": 2026,
     "limit_days": 5,
     "used_days": 1.5,
+    "pending_days": 1.0,
     "remaining_days": 3.5,
     "total_permissions": 3,
   }
