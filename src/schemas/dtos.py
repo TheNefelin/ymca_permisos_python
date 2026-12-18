@@ -254,7 +254,7 @@ class PermissionStatusResponse(AppModel):
   id_permission_status: int
   name: str
   counts_toward_limit: bool
-  is_final: bool
+  is_operational: bool
 
 
 class PermissionDetailResponse(AppModel):

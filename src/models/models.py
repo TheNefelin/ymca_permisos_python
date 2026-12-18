@@ -173,7 +173,7 @@ class PermissionStatus(Base):
   id_permission_status: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
   name: Mapped[str] = mapped_column(String(30), nullable=False, unique=True)
   counts_toward_limit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-  is_final: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+  is_operational: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
   is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
   created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
   updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

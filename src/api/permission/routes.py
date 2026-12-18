@@ -30,12 +30,12 @@ async def get_permissions(
   params: Annotated[dtos.PaginationRequest, Depends()],
   collaborator_id: int = Query(ge=1, description="Colaborador"),
   year: int | None = Query(default=None, ge=2000, le=2100, description="Año calendario"),
-  include_final: bool = Query(default=False, description="Incluye estados finales (historial)"),
+  include_historical: bool = Query(default=False, description="Incluye estados finales (historial)"),
   scope: list[int] | None = Depends(get_work_place_scope),
   db: AsyncSession = Depends(get_db),
 ):
   return await service.get_all(
-    db, collaborator_id, year, params.page, params.limit, scope, include_final
+    db, collaborator_id, year, params.page, params.limit, scope, include_historical
   )
 
 

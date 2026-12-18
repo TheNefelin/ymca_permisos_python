@@ -20,7 +20,7 @@ def _year_filter(year: int | None):
 
 
 async def count(
-  db: AsyncSession, collaborator_id: int, year: int | None, include_final: bool = False
+  db: AsyncSession, collaborator_id: int, year: int | None, include_historical: bool = False
 ) -> int:
   stmt = select(func.count(models.Permission.id_permission)).where(
     models.Permission.collaborator_id == collaborator_id
@@ -28,16 +28,16 @@ async def count(
   year_filter = _year_filter(year)
   if year_filter is not None:
     stmt = stmt.where(year_filter)
-  if not include_final:
+  if not include_historical:
     stmt = stmt.where(
-      models.Permission.permission_status.has(models.PermissionStatus.is_final.is_(False))
+      models.Permission.permission_status.has(models.PermissionStatus.is_operational.is_(True))
     )
   return (await db.execute(stmt)).scalar_one()
 
 
 async def get_all(
   db: AsyncSession, collaborator_id: int, year: int | None, page: int = 1, limit: int = 20,
-  include_final: bool = False,
+  include_historical: bool = False,
 ) -> list[models.Permission]:
   stmt = (
     select(models.Permission)
@@ -50,9 +50,9 @@ async def get_all(
   year_filter = _year_filter(year)
   if year_filter is not None:
     stmt = stmt.where(year_filter)
-  if not include_final:
+  if not include_historical:
     stmt = stmt.where(
-      models.Permission.permission_status.has(models.PermissionStatus.is_final.is_(False))
+      models.Permission.permission_status.has(models.PermissionStatus.is_operational.is_(True))
     )
   stmt = (
     stmt.order_by(models.Permission.created_at.desc(), models.Permission.id_permission.desc())
@@ -115,7 +115,7 @@ async def sum_active_days_by_date(
     .where(
       models.PermissionDetail.collaborator_id == collaborator_id,
       models.PermissionDetail.permission_date.in_(dates),
-      models.PermissionStatus.is_final.is_(False),
+      models.PermissionStatus.is_operational.is_(True),
     )
     .group_by(models.PermissionDetail.permission_date)
   )
@@ -142,7 +142,7 @@ async def sum_pending_days(db: AsyncSession, collaborator_id: int, year: int) ->
     .where(
       models.PermissionDetail.collaborator_id == collaborator_id,
       extract("year", models.PermissionDetail.permission_date) == year,
-      models.PermissionStatus.is_final.is_(False),
+      models.PermissionStatus.is_operational.is_(True),
       models.PermissionStatus.counts_toward_limit.is_(False),
     )
   )
@@ -223,7 +223,7 @@ async def find_overlapping_days(
       models.PermissionDetail.collaborator_id == collaborator_id,
       tuple_(models.PermissionDetail.permission_date, models.PermissionDetail.permission_period_id).in_(pairs),
       # Un permiso cerrado (Cancelado) no bloquea la misma fecha de nuevo.
-      models.PermissionStatus.is_final.is_(False),
+      models.PermissionStatus.is_operational.is_(True),
     )
   )
   return [(row[0], row[1]) for row in (await db.execute(stmt)).all()]

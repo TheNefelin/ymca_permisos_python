@@ -57,7 +57,7 @@ async def test_list_permissions_by_collaborator_and_year(client: AsyncClient, db
   await _seed_permission(db, collaborator, granted, date(2026, 3, 10), full)
   await _seed_permission(db, collaborator, requested, date(2026, 7, 1), half)
   await _seed_permission(db, collaborator, granted, date(2025, 12, 31), full)
-  canceled = models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True)
+  canceled = models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_operational=False)
   db.add(canceled)
   await db.flush()
   await _seed_permission(db, collaborator, canceled, date(2026, 8, 1), full)
@@ -73,7 +73,7 @@ async def test_list_permissions_by_collaborator_and_year(client: AsyncClient, db
 
   history = (
     await client.get(
-      f"/api/permissions?collaborator_id={collaborator.id_collaborator}&year=2026&include_final=true"
+      f"/api/permissions?collaborator_id={collaborator.id_collaborator}&year=2026&include_historical=true"
     )
   ).json()
   assert history["total"] == 3
@@ -182,7 +182,7 @@ async def test_create_permission_duplicate_day(client: AsyncClient, db: AsyncSes
 
 async def test_cancelled_permission_does_not_block_new_one(client: AsyncClient, db: AsyncSession):
   full, _half, _requested, granted = await _seed_catalogs(db)
-  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_operational=False))
   await db.flush()
   collaborator = await _seed_collaborator(db)
   permission = await _seed_permission(db, collaborator, granted, date(2026, 12, 21), full)
@@ -236,7 +236,7 @@ async def test_same_date_across_requests(client: AsyncClient, db: AsyncSession):
 
 async def test_grant_and_cancel_permission(client: AsyncClient, db: AsyncSession):
   full, _half, requested, _granted = await _seed_catalogs(db)
-  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_operational=False))
   await db.flush()
   collaborator = await _seed_collaborator(db)
   permission = await _seed_permission(db, collaborator, requested, date(2026, 3, 10), full)
@@ -254,7 +254,7 @@ async def test_grant_and_cancel_permission(client: AsyncClient, db: AsyncSession
 
 async def test_director_can_cancel_requested_but_not_granted(client: AsyncClient, db: AsyncSession):
   full, _half, requested, granted = await _seed_catalogs(db)
-  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_operational=False))
   await db.flush()
   collaborator = await _seed_collaborator(db)
   pending = await _seed_permission(db, collaborator, requested, date(2026, 3, 10), full)

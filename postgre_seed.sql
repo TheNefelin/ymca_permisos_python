@@ -136,11 +136,11 @@ INSERT INTO ymca_permission_periods (id_permission_period, name, value, is_enabl
 ON CONFLICT DO NOTHING;
 
 -- Permission statuses
-INSERT INTO ymca_permission_statuses (id_permission_status, name, counts_toward_limit, is_final, is_enabled) VALUES
-  (1, E'Solicitado', FALSE, FALSE, TRUE),
-  (2, E'Concedido', TRUE, FALSE, TRUE),
-  (3, E'Modificado', FALSE, TRUE, TRUE),
-  (4, E'Cancelado', FALSE, TRUE, TRUE)
+INSERT INTO ymca_permission_statuses (id_permission_status, name, counts_toward_limit, is_operational, is_enabled) VALUES
+  (1, E'Solicitado', FALSE, TRUE, TRUE),
+  (2, E'Concedido', TRUE, TRUE, TRUE),
+  (3, E'Modificado', FALSE, FALSE, TRUE),
+  (4, E'Cancelado', FALSE, FALSE, TRUE)
 ON CONFLICT DO NOTHING;
 
 -- Permissions: cabecera (solicitud) + detalle (día/jornada). El trigger valida el

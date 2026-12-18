@@ -52,13 +52,13 @@ async def _get_status_id(db: AsyncSession, name: str) -> int:
 
 async def get_all(
   db: AsyncSession, collaborator_id: int, year: int | None = None, page: int = 1, limit: int = 20,
-  work_place_scope: list[int] | None = None, include_final: bool = False,
+  work_place_scope: list[int] | None = None, include_historical: bool = False,
 ) -> dtos.PaginationResponse[dtos.PermissionResponse]:
   # Valida existencia y alcance del colaborador (404 si no es visible).
   await collaborator_service.get_by_id(db, collaborator_id, work_place_scope)
 
-  total = await repository.count(db, collaborator_id, year, include_final)
-  entities = await repository.get_all(db, collaborator_id, year, page, limit, include_final)
+  total = await repository.count(db, collaborator_id, year, include_historical)
+  entities = await repository.get_all(db, collaborator_id, year, page, limit, include_historical)
   return dtos.PaginationResponse(
     page=page, limit=limit, total=total, items=[_to_response(e) for e in entities],
   )
@@ -224,7 +224,7 @@ async def cancel(db: AsyncSession, id: int, role_name: str) -> dtos.PermissionRe
   entity = await repository.get_by_id(db, id)
   if not entity:
     raise NotFoundError("Permiso")
-  if entity.permission_status.is_final:
+  if not entity.permission_status.is_operational:
     raise BadRequestError("El permiso ya está cerrado")
   # Por ahora Director y Secretario comparten permisos; un concedido solo lo anula Admin.
   if entity.permission_status.name == GRANTED_STATUS and role_name != ADMIN_ROLE_NAME:
