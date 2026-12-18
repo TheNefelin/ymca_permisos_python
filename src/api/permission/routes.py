@@ -66,6 +66,21 @@ async def get_permission_catalogs(db: AsyncSession = Depends(get_db)):
   return await service.get_catalogs(db)
 
 
+@router.get(
+  "/{id}",
+  response_model=dtos.PermissionByIdResponse,
+  status_code=HTTP_200_OK,
+  summary="Obtener permiso por ID",
+  description="Detalle del permiso con el colaborador asociado."
+)
+async def get_permission(
+  id: int,
+  scope: list[int] | None = Depends(get_work_place_scope),
+  db: AsyncSession = Depends(get_db),
+):
+  return await service.get_by_id(db, id, scope)
+
+
 @router.post(
   "",
   response_model=dtos.PermissionResponse,
@@ -79,3 +94,33 @@ async def create_permission(
   _: models.User = Depends(require_admin),
 ):
   return await service.create(db, data)
+
+
+@router.patch(
+  "/{id}/grant",
+  response_model=dtos.PermissionResponse,
+  status_code=HTTP_200_OK,
+  summary="Conceder permiso",
+  description="Solo Administrador/a: pasa de Solicitado a Concedido."
+)
+async def grant_permission(
+  id: int,
+  db: AsyncSession = Depends(get_db),
+  _: models.User = Depends(require_admin),
+):
+  return await service.grant(db, id)
+
+
+@router.patch(
+  "/{id}/cancel",
+  response_model=dtos.PermissionResponse,
+  status_code=HTTP_200_OK,
+  summary="Cancelar permiso",
+  description="Admin, Director/a o Secretario/a; anular un concedido solo Admin."
+)
+async def cancel_permission(
+  id: int,
+  db: AsyncSession = Depends(get_db),
+  user: models.User = Depends(get_current_user),
+):
+  return await service.cancel(db, id, user.user_role.name)

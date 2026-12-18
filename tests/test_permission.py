@@ -4,6 +4,8 @@ from decimal import Decimal
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.security import get_current_user
+from src.main import app
 from src.models import models
 
 
@@ -106,6 +108,22 @@ async def test_permissions_unknown_collaborator(client: AsyncClient):
   assert (await client.get("/api/permissions/summary/999")).status_code == 404
 
 
+async def test_get_permission_by_id(client: AsyncClient, db: AsyncSession):
+  full, _half, requested, _granted = await _seed_catalogs(db)
+  collaborator = await _seed_collaborator(db)
+  permission = await _seed_permission(db, collaborator, requested, date(2026, 3, 10), full)
+
+  response = await client.get(f"/api/permissions/{permission.id_permission}")
+  assert response.status_code == 200
+
+  body = response.json()
+  assert body["total_days"] == 1.0
+  assert body["details"][0]["permission_date"] == "2026-03-10"
+  assert body["collaborator"]["rut"] == "11111111-1"
+  assert body["collaborator"]["union_status"]["days"] == 5
+  assert (await client.get("/api/permissions/999")).status_code == 404
+
+
 async def test_permission_catalogs(client: AsyncClient, db: AsyncSession):
   await _seed_catalogs(db)
 
@@ -161,6 +179,22 @@ async def test_create_permission_duplicate_day(client: AsyncClient, db: AsyncSes
   assert response.status_code == 409
 
 
+async def test_cancelled_permission_does_not_block_new_one(client: AsyncClient, db: AsyncSession):
+  full, _half, _requested, granted = await _seed_catalogs(db)
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  await db.flush()
+  collaborator = await _seed_collaborator(db)
+  permission = await _seed_permission(db, collaborator, granted, date(2026, 12, 21), full)
+
+  assert (await client.patch(f"/api/permissions/{permission.id_permission}/cancel")).status_code == 200
+
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [{"permission_date": "2026-12-21", "permission_period_id": full.id_permission_period}],
+  })
+  assert response.status_code == 201
+
+
 async def test_create_permission_more_than_one_day_per_date(client: AsyncClient, db: AsyncSession):
   full, half, _requested, _granted = await _seed_catalogs(db)
   collaborator = await _seed_collaborator(db)
@@ -173,3 +207,40 @@ async def test_create_permission_more_than_one_day_per_date(client: AsyncClient,
     ],
   })
   assert response.status_code == 400
+
+
+async def test_grant_and_cancel_permission(client: AsyncClient, db: AsyncSession):
+  full, _half, requested, _granted = await _seed_catalogs(db)
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  await db.flush()
+  collaborator = await _seed_collaborator(db)
+  permission = await _seed_permission(db, collaborator, requested, date(2026, 3, 10), full)
+
+  granted = await client.patch(f"/api/permissions/{permission.id_permission}/grant")
+  assert granted.status_code == 200
+  assert granted.json()["permission_status"]["name"] == "Concedido"
+  assert (await client.patch(f"/api/permissions/{permission.id_permission}/grant")).status_code == 400
+
+  canceled = await client.patch(f"/api/permissions/{permission.id_permission}/cancel")
+  assert canceled.status_code == 200
+  assert canceled.json()["permission_status"]["name"] == "Cancelado"
+  assert (await client.patch(f"/api/permissions/{permission.id_permission}/cancel")).status_code == 400
+
+
+async def test_director_can_cancel_requested_but_not_granted(client: AsyncClient, db: AsyncSession):
+  full, _half, requested, granted = await _seed_catalogs(db)
+  db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
+  await db.flush()
+  collaborator = await _seed_collaborator(db)
+  pending = await _seed_permission(db, collaborator, requested, date(2026, 3, 10), full)
+  approved = await _seed_permission(db, collaborator, granted, date(2026, 3, 11), full)
+
+  director_role = await db.get(models.UserRole, 2)
+  director = models.User(email="director@test.com", user_role=director_role)
+  db.add(director)
+  await db.flush()
+  app.dependency_overrides[get_current_user] = lambda: director
+
+  assert (await client.patch(f"/api/permissions/{pending.id_permission}/grant")).status_code == 403
+  assert (await client.patch(f"/api/permissions/{approved.id_permission}/cancel")).status_code == 403
+  assert (await client.patch(f"/api/permissions/{pending.id_permission}/cancel")).status_code == 200

@@ -98,6 +98,21 @@ async def get_by_id(db: AsyncSession, id: int) -> models.Permission | None:
   return (await db.execute(stmt)).scalar_one_or_none()
 
 
+async def get_by_id_with_collaborator(db: AsyncSession, id: int) -> models.Permission | None:
+  stmt = (
+    select(models.Permission)
+    .options(
+      selectinload(models.Permission.permission_status),
+      selectinload(models.Permission.details).selectinload(models.PermissionDetail.permission_period),
+      selectinload(models.Permission.collaborator).selectinload(models.Collaborator.union_status),
+      selectinload(models.Permission.collaborator).selectinload(models.Collaborator.work_places)
+        .selectinload(models.WorkPlace.area),
+    )
+    .where(models.Permission.id_permission == id)
+  )
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
 async def get_periods(db: AsyncSession) -> list[models.PermissionPeriod]:
   return list(
     (await db.execute(select(models.PermissionPeriod).order_by(models.PermissionPeriod.id_permission_period)))
@@ -121,16 +136,32 @@ async def get_statuses(db: AsyncSession) -> list[models.PermissionStatus]:
   )
 
 
+async def get_status_by_name(db: AsyncSession, name: str) -> models.PermissionStatus | None:
+  stmt = select(models.PermissionStatus).where(models.PermissionStatus.name == name)
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
 async def find_overlapping_days(
   db: AsyncSession, collaborator_id: int, pairs: list[tuple[date, int]]
 ) -> list[tuple[date, int]]:
   if not pairs:
     return []
-  stmt = select(
-    models.PermissionDetail.permission_date, models.PermissionDetail.permission_period_id
-  ).where(
-    models.PermissionDetail.collaborator_id == collaborator_id,
-    tuple_(models.PermissionDetail.permission_date, models.PermissionDetail.permission_period_id).in_(pairs),
+  stmt = (
+    select(models.PermissionDetail.permission_date, models.PermissionDetail.permission_period_id)
+    .join(
+      models.Permission,
+      models.Permission.id_permission == models.PermissionDetail.permission_id,
+    )
+    .join(
+      models.PermissionStatus,
+      models.Permission.permission_status_id == models.PermissionStatus.id_permission_status,
+    )
+    .where(
+      models.PermissionDetail.collaborator_id == collaborator_id,
+      tuple_(models.PermissionDetail.permission_date, models.PermissionDetail.permission_period_id).in_(pairs),
+      # Un permiso cerrado (Cancelado) no bloquea la misma fecha de nuevo.
+      models.PermissionStatus.is_final.is_(False),
+    )
   )
   return [(row[0], row[1]) for row in (await db.execute(stmt)).all()]
 
@@ -155,4 +186,13 @@ async def create(
     for detail in details
   ])
   await db.flush()
+  return await get_by_id(db, entity.id_permission)
+
+
+async def update(db: AsyncSession, entity: models.Permission, data: dict) -> models.Permission:
+  for key, value in data.items():
+    setattr(entity, key, value)
+  await db.flush()
+  # El estado cambió: la relación ya cargada conserva el objeto viejo.
+  db.expire(entity, ["permission_status"])
   return await get_by_id(db, entity.id_permission)

@@ -128,9 +128,7 @@ CREATE TABLE IF NOT EXISTS ymca_permission_details (
   CONSTRAINT fk_permission_details_permission FOREIGN KEY (permission_id, collaborator_id)
     REFERENCES ymca_permissions(id_permission, collaborator_id) ON DELETE RESTRICT,
   CONSTRAINT fk_permission_details_period FOREIGN KEY (permission_period_id)
-    REFERENCES ymca_permission_periods(id_permission_period) ON DELETE RESTRICT,
-  -- Un colaborador no puede tener dos permisos el mismo día y jornada.
-  CONSTRAINT uq_permission_details UNIQUE (collaborator_id, permission_date, permission_period_id)
+    REFERENCES ymca_permission_periods(id_permission_period) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS ymca_user_roles (
@@ -237,6 +235,37 @@ DROP TRIGGER IF EXISTS trg_permission_details_check_days ON ymca_permission_deta
 CREATE TRIGGER trg_permission_details_check_days
   AFTER INSERT OR UPDATE OR DELETE ON ymca_permission_details
   FOR EACH ROW EXECUTE FUNCTION ymca_trg_permission_details_check();
+
+-- Un colaborador no puede tener dos permisos activos el mismo día y jornada.
+-- (Los permisos cerrados, como Cancelado, no bloquean.)
+CREATE OR REPLACE FUNCTION ymca_check_permission_overlap() RETURNS TRIGGER AS $$
+DECLARE
+  v_exists BOOLEAN;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM ymca_permission_details d
+    JOIN ymca_permissions p ON p.id_permission = d.permission_id
+    JOIN ymca_permission_statuses ps ON ps.id_permission_status = p.permission_status_id
+    WHERE d.collaborator_id = NEW.collaborator_id
+      AND d.permission_date = NEW.permission_date
+      AND d.permission_period_id = NEW.permission_period_id
+      AND d.id_permission_detail <> COALESCE(NEW.id_permission_detail, 0)
+      AND NOT ps.is_final
+  ) INTO v_exists;
+
+  IF v_exists THEN
+    RAISE EXCEPTION 'Ya existe un permiso activo para % (jornada %)',
+      NEW.permission_date, NEW.permission_period_id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_permission_details_overlap ON ymca_permission_details;
+CREATE TRIGGER trg_permission_details_overlap
+  BEFORE INSERT OR UPDATE ON ymca_permission_details
+  FOR EACH ROW EXECUTE FUNCTION ymca_check_permission_overlap();
 
 -- Cambiar el estado de la cabecera puede consumir (Concedido) o liberar días.
 CREATE OR REPLACE FUNCTION ymca_trg_permission_status_check() RETURNS TRIGGER AS $$

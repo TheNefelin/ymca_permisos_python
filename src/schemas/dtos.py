@@ -272,6 +272,27 @@ class PermissionResponse(AppModel):
   updated_at: datetime
 
 
+class PermissionCollaboratorResponse(AppModel):
+  id_collaborator: int
+  rut: str
+  first_name: str
+  last_name: str
+  maternal_last_name: str | None
+  union_status: UnionStatusResponse
+  work_places: list[WorkPlaceResponse]
+
+
+class PermissionByIdResponse(AppModel):
+  id_permission: int
+  reason: str | None
+  permission_status: PermissionStatusResponse
+  details: list[PermissionDetailResponse]
+  total_days: float
+  collaborator: PermissionCollaboratorResponse
+  created_at: datetime
+  updated_at: datetime
+
+
 class PermissionSummaryResponse(BaseModel):
   year: int
   limit_days: int

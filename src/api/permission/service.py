@@ -4,13 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.collaborator import service as collaborator_service
 from src.core import audit
-from src.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from src.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
+from src.core.security import ADMIN_ROLE_NAME
 from src.schemas import dtos
 
 from . import repository
 
-# Estado inicial de una solicitud (seed: Solicitado).
-REQUESTED_STATUS_ID = 1
+# Nombres del catálogo base (ymca_permission_statuses.name).
+REQUESTED_STATUS = "Solicitado"
+GRANTED_STATUS = "Concedido"
+CANCELED_STATUS = "Cancelado"
 
 
 def _to_response(entity) -> dtos.PermissionResponse:
@@ -22,6 +25,13 @@ def _to_response(entity) -> dtos.PermissionResponse:
     created_at=entity.created_at,
     updated_at=entity.updated_at,
   )
+
+
+async def _get_status_id(db: AsyncSession, name: str) -> int:
+  status = await repository.get_status_by_name(db, name)
+  if not status:
+    raise NotFoundError(f"Estado '{name}'")
+  return status.id_permission_status
 
 
 async def get_all(
@@ -53,6 +63,27 @@ async def get_summary(
     used_days=used_days,
     remaining_days=round(limit_days - used_days, 1),
     total_permissions=total,
+  )
+
+
+async def get_by_id(
+  db: AsyncSession, id: int, work_place_scope: list[int] | None = None
+) -> dtos.PermissionByIdResponse:
+  entity = await repository.get_by_id_with_collaborator(db, id)
+  if not entity:
+    raise NotFoundError("Permiso")
+  # Valida el alcance del colaborador dueño del permiso.
+  await collaborator_service.get_by_id(db, entity.collaborator_id, work_place_scope)
+
+  return dtos.PermissionByIdResponse(
+    id_permission=entity.id_permission,
+    reason=entity.reason,
+    permission_status=dtos.PermissionStatusResponse.model_validate(entity.permission_status),
+    details=[dtos.PermissionDetailResponse.model_validate(d) for d in entity.details],
+    total_days=round(sum(float(d.permission_period.value) for d in entity.details), 1),
+    collaborator=dtos.PermissionCollaboratorResponse.model_validate(entity.collaborator),
+    created_at=entity.created_at,
+    updated_at=entity.updated_at,
   )
 
 
@@ -111,7 +142,7 @@ async def create(db: AsyncSession, data: dtos.PermissionRequest) -> dtos.Permiss
       )
 
   entity = await repository.create(
-    db, data.collaborator_id, REQUESTED_STATUS_ID, data.reason,
+    db, data.collaborator_id, await _get_status_id(db, REQUESTED_STATUS), data.reason,
     [d.model_dump() for d in data.details],
   )
   await audit.record(
@@ -128,5 +159,52 @@ async def create(db: AsyncSession, data: dtos.PermissionRequest) -> dtos.Permiss
         for d in entity.details
       ],
     },
+  )
+  return _to_response(entity)
+
+
+async def grant(db: AsyncSession, id: int) -> dtos.PermissionResponse:
+  entity = await repository.get_by_id(db, id)
+  if not entity:
+    raise NotFoundError("Permiso")
+  if entity.permission_status.name != REQUESTED_STATUS:
+    raise BadRequestError("Solo se puede conceder un permiso en estado Solicitado")
+
+  old_status = entity.permission_status_id
+  entity = await repository.update(
+    db, entity, {"permission_status_id": await _get_status_id(db, GRANTED_STATUS)}
+  )
+  await audit.record(
+    db,
+    action=audit.UPDATE,
+    entity="permission",
+    entity_id=entity.id_permission,
+    old_values={"permission_status_id": old_status},
+    new_values={"permission_status_id": entity.permission_status_id},
+  )
+  return _to_response(entity)
+
+
+async def cancel(db: AsyncSession, id: int, role_name: str) -> dtos.PermissionResponse:
+  entity = await repository.get_by_id(db, id)
+  if not entity:
+    raise NotFoundError("Permiso")
+  if entity.permission_status.is_final:
+    raise BadRequestError("El permiso ya está cerrado")
+  # Por ahora Director y Secretario comparten permisos; un concedido solo lo anula Admin.
+  if entity.permission_status.name == GRANTED_STATUS and role_name != ADMIN_ROLE_NAME:
+    raise ForbiddenError("Solo Administrador/a puede anular un permiso concedido")
+
+  old_status = entity.permission_status_id
+  entity = await repository.update(
+    db, entity, {"permission_status_id": await _get_status_id(db, CANCELED_STATUS)}
+  )
+  await audit.record(
+    db,
+    action=audit.UPDATE,
+    entity="permission",
+    entity_id=entity.id_permission,
+    old_values={"permission_status_id": old_status},
+    new_values={"permission_status_id": entity.permission_status_id},
   )
   return _to_response(entity)
