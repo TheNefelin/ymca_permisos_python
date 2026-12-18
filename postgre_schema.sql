@@ -236,11 +236,14 @@ CREATE TRIGGER trg_permission_details_check_days
   AFTER INSERT OR UPDATE OR DELETE ON ymca_permission_details
   FOR EACH ROW EXECUTE FUNCTION ymca_trg_permission_details_check();
 
--- Un colaborador no puede tener dos permisos activos el mismo día y jornada.
--- (Los permisos cerrados, como Cancelado, no bloquean.)
+-- Un colaborador no puede tener dos permisos activos el mismo día y jornada,
+-- ni superar 1 día por fecha sumando todas sus solicitudes activas
+-- (1 jornada completa, o 1 AM + 1 PM). Los permisos cerrados no bloquean.
 CREATE OR REPLACE FUNCTION ymca_check_permission_overlap() RETURNS TRIGGER AS $$
 DECLARE
   v_exists BOOLEAN;
+  v_used NUMERIC;
+  v_new NUMERIC;
 BEGIN
   SELECT EXISTS (
     SELECT 1
@@ -258,6 +261,26 @@ BEGIN
     RAISE EXCEPTION 'Ya existe un permiso activo para % (jornada %)',
       NEW.permission_date, NEW.permission_period_id;
   END IF;
+
+  SELECT pp.value INTO v_new
+  FROM ymca_permission_periods pp
+  WHERE pp.id_permission_period = NEW.permission_period_id;
+
+  SELECT COALESCE(SUM(pp.value), 0) INTO v_used
+  FROM ymca_permission_details d
+  JOIN ymca_permissions p ON p.id_permission = d.permission_id
+  JOIN ymca_permission_statuses ps ON ps.id_permission_status = p.permission_status_id
+  JOIN ymca_permission_periods pp ON pp.id_permission_period = d.permission_period_id
+  WHERE d.collaborator_id = NEW.collaborator_id
+    AND d.permission_date = NEW.permission_date
+    AND d.id_permission_detail <> COALESCE(NEW.id_permission_detail, 0)
+    AND NOT ps.is_final;
+
+  IF v_used + v_new > 1 THEN
+    RAISE EXCEPTION 'La fecha % ya tiene % día(s) activo(s): solo 1 jornada completa o 1 AM + 1 PM',
+      NEW.permission_date, v_used;
+  END IF;
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

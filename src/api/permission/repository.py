@@ -88,6 +88,40 @@ async def sum_used_days(db: AsyncSession, collaborator_id: int, year: int) -> De
   return (await db.execute(stmt)).scalar_one()
 
 
+async def sum_active_days_by_date(
+  db: AsyncSession, collaborator_id: int, dates: list[date]
+) -> dict[date, Decimal]:
+  """Días ya ocupados por fecha (todas las solicitudes activas, sin importar el estado final)."""
+  if not dates:
+    return {}
+  stmt = (
+    select(
+      models.PermissionDetail.permission_date,
+      func.coalesce(func.sum(models.PermissionPeriod.value), 0),
+    )
+    .select_from(models.PermissionDetail)
+    .join(
+      models.Permission,
+      models.Permission.id_permission == models.PermissionDetail.permission_id,
+    )
+    .join(
+      models.PermissionPeriod,
+      models.PermissionDetail.permission_period_id == models.PermissionPeriod.id_permission_period,
+    )
+    .join(
+      models.PermissionStatus,
+      models.Permission.permission_status_id == models.PermissionStatus.id_permission_status,
+    )
+    .where(
+      models.PermissionDetail.collaborator_id == collaborator_id,
+      models.PermissionDetail.permission_date.in_(dates),
+      models.PermissionStatus.is_final.is_(False),
+    )
+    .group_by(models.PermissionDetail.permission_date)
+  )
+  return {row[0]: row[1] for row in (await db.execute(stmt)).all()}
+
+
 async def sum_pending_days(db: AsyncSession, collaborator_id: int, year: int) -> Decimal:
   """Días de solicitudes abiertas (Solicitado), que aún no consumen cupo."""
   stmt = (

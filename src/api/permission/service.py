@@ -139,6 +139,15 @@ async def create(db: AsyncSession, data: dtos.PermissionRequest) -> dtos.Permiss
         f"El {day} supera 1 día: solo 1 jornada completa o 1 AM + 1 PM"
       )
 
+  # La misma regla sumando las solicitudes activas que ya existen para esa fecha.
+  existing = await repository.sum_active_days_by_date(db, data.collaborator_id, list(total_by_date))
+  for day, total in total_by_date.items():
+    previous = float(existing.get(day, 0))
+    if previous + total > 1:
+      raise ConflictError(
+        f"El {day} ya tiene {previous} día(s) activo(s): no se puede sumar {total}"
+      )
+
   overlaps = await repository.find_overlapping_days(
     db, data.collaborator_id,
     [(d.permission_date, d.permission_period_id) for d in data.details],

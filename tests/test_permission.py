@@ -210,6 +210,30 @@ async def test_create_permission_more_than_one_day_per_date(client: AsyncClient,
   assert response.status_code == 400
 
 
+async def test_same_date_across_requests(client: AsyncClient, db: AsyncSession):
+  full, half, _requested, granted = await _seed_catalogs(db)
+  pm = models.PermissionPeriod(name="Medio día PM", value=Decimal("0.5"))
+  db.add(pm)
+  await db.flush()
+  collaborator = await _seed_collaborator(db)
+  await _seed_permission(db, collaborator, granted, date(2026, 3, 10), full)
+  await _seed_permission(db, collaborator, granted, date(2026, 3, 11), half)
+
+  # Ya hay una jornada completa ese día: no se puede sumar otra.
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [{"permission_date": "2026-03-10", "permission_period_id": half.id_permission_period}],
+  })
+  assert response.status_code == 409
+
+  # AM concedido + PM solicitado = 1 día: permitido.
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [{"permission_date": "2026-03-11", "permission_period_id": pm.id_permission_period}],
+  })
+  assert response.status_code == 201
+
+
 async def test_grant_and_cancel_permission(client: AsyncClient, db: AsyncSession):
   full, _half, requested, _granted = await _seed_catalogs(db)
   db.add(models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True))
