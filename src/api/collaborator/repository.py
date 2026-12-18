@@ -105,6 +105,25 @@ async def get_position_by_id(db: AsyncSession, id: int) -> models.Position | Non
   return await db.get(models.Position, id)
 
 
+async def get_union_status_by_name(db: AsyncSession, name: str) -> models.UnionStatus | None:
+  stmt = select(models.UnionStatus).where(func.lower(models.UnionStatus.name) == name.lower())
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_position_by_name(db: AsyncSession, name: str) -> models.Position | None:
+  stmt = select(models.Position).where(func.lower(models.Position.name) == name.lower())
+  return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def get_work_places_by_names(db: AsyncSession, names: list[str]) -> list[models.WorkPlace]:
+  if not names:
+    return []
+  stmt = select(models.WorkPlace).where(
+    func.lower(models.WorkPlace.name).in_([name.lower() for name in names])
+  )
+  return list((await db.execute(stmt)).scalars().all())
+
+
 async def get_work_places_by_ids(db: AsyncSession, ids: list[int]) -> list[models.WorkPlace]:
   if not ids:
     return []

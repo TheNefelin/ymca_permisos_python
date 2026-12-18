@@ -33,18 +33,19 @@
 | 2026-12-18 | Aceptado | Permiso = cabecera (estado) + detalle (día/jornada); estados con `is_operational` (lista vs historial) y `counts_toward_limit` (cupo) |
 | 2026-12-18 | Aceptado | Una fecha admite 1 día activo entre todas las solicitudes (1 completa o 1 AM + 1 PM); un permiso cerrado no bloquea |
 | 2026-12-18 | Aceptado | Cargo como catálogo maestro `ymca_positions` + `position_id` en colaboradores |
+| 2026-12-18 | Aceptado | Importación de colaboradores por CSV con claves naturales (nombres) y upsert por RUT |
 | 2026-12-17 | Aceptado | API de lectura de permisos por colaborador y año (lista paginada + resumen de cupo) |
 
 ## Pendientes
 
-- Importación de colaboradores desde Excel.
+- Importación de colaboradores desde Excel real (.xlsx): hoy solo CSV.
 - Migrar la BD real al esquema nuevo.
 - Scope de colaboradores por rol: Director/Secretario solo ven los de sus lugares de trabajo (propuesto).
 - Módulo de Permisos (flujo de aprobación por definir).
 
 ## Estado
 
-- [x] Esquema, seed, trigger de días, API y tests del dominio completo (124/124).
+- [x] Esquema, seed, trigger de días, API y tests del dominio completo (126/126).
 - [x] CRUD de estatus sindicales con bloqueo de borrado si hay colaboradores.
 - [x] Favicon servido en `/favicon.ico`; agent-baseline 0.8.3.
 - **Siguiente paso:** Importación de colaboradores desde Excel.

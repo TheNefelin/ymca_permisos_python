@@ -51,6 +51,35 @@ async def get_union_statuses(
 
 
 @router.get(
+  "/import/template",
+  response_model=dtos.CollaboratorImportTemplateResponse,
+  status_code=HTTP_200_OK,
+  summary="Plantilla CSV de importación",
+  description="Columnas esperadas y una fila de ejemplo."
+)
+async def get_import_template():
+  return dtos.CollaboratorImportTemplateResponse(content=service.import_template())
+
+
+@router.post(
+  "/import",
+  response_model=dtos.CollaboratorImportResponse,
+  status_code=HTTP_200_OK,
+  summary="Importar colaboradores desde CSV",
+  description=(
+    "Columnas: rut, first_name, last_name, maternal_last_name, union_status, "
+    "position, work_places (separados por |). Crea o actualiza por RUT."
+  )
+)
+async def import_collaborators(
+  data: dtos.CollaboratorImportRequest,
+  db: AsyncSession = Depends(get_db),
+  _: models.User = Depends(require_admin),
+):
+  return await service.import_csv(db, data.content)
+
+
+@router.get(
   "/{id}",
   response_model=dtos.CollaboratorResponse,
   status_code=HTTP_200_OK,

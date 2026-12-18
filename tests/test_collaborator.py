@@ -217,6 +217,49 @@ async def test_delete_collaborator_with_user(client: AsyncClient, db: AsyncSessi
   assert response.status_code == 409
 
 
+async def test_import_template(client: AsyncClient):
+  response = await client.get("/api/collaborators/import/template")
+  assert response.status_code == 200
+
+  content = response.json()["content"]
+  assert content.splitlines()[0] == (
+    "rut,first_name,last_name,maternal_last_name,union_status,position,work_places"
+  )
+
+
+async def test_import_collaborators(client: AsyncClient, db: AsyncSession):
+  existing = await _seed_collaborator(db)
+  work_place = existing.work_places[0]
+  db.add(models.Position(name="Cargo A"))
+  await db.flush()
+
+  content = "\n".join([
+    "rut,first_name,last_name,maternal_last_name,union_status,position,work_places",
+    f"22222222-2,Luis,Gómez,,No sindicalizado,Cargo A,{work_place.name}",
+    "11111111-1,Ana,Actualizada,,Sindicalizado,,",
+    "33333333-3,Malo,RUT,,No sindicalizado,,Lugar inexistente",
+  ])
+
+  response = await client.post("/api/collaborators/import", json={"content": content})
+  assert response.status_code == 200
+
+  body = response.json()
+  assert body["created"] == 1
+  assert body["updated"] == 1
+  assert len(body["failed"]) == 1
+  assert body["failed"][0]["row"] == 4
+  assert "Lugar de trabajo" in body["failed"][0]["detail"]
+
+  created = (await client.get("/api/collaborators?search=22222222")).json()["items"][0]
+  assert created["position"]["name"] == "Cargo A"
+  assert created["work_places"][0]["name"] == work_place.name
+
+  updated = (await client.get(f"/api/collaborators/{existing.id_collaborator}")).json()
+  assert updated["first_name"] == "Ana"
+  assert updated["last_name"] == "Actualizada"
+  assert updated["union_status"]["name"] == "Sindicalizado"
+
+
 async def test_list_collaborators_scoped_to_user_work_places(client: AsyncClient, db: AsyncSession):
   north = await _seed_work_place(db, area_name="ÁREA NORTE", name="LUGAR NORTE")
   south = await _seed_work_place(

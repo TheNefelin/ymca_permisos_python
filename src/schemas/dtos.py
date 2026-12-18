@@ -208,10 +208,24 @@ class UnionStatusRequest(BaseModel):
     return value.strip()
 
 
-class PositionResponse(AppModel):
-  id_position: int
-  name: str
-  is_enabled: bool
+class CollaboratorImportRequest(BaseModel):
+  content: str = Field(min_length=1)
+
+
+class CollaboratorImportError(BaseModel):
+  row: int
+  rut: str | None = None
+  detail: str
+
+
+class CollaboratorImportResponse(BaseModel):
+  created: int
+  updated: int
+  failed: list[CollaboratorImportError]
+
+
+class CollaboratorImportTemplateResponse(BaseModel):
+  content: str
 
 
 class PositionRequest(BaseModel):
@@ -221,6 +235,12 @@ class PositionRequest(BaseModel):
   @classmethod
   def strip_name(cls, value: str) -> str:
     return value.strip()
+
+
+class PositionResponse(AppModel):
+  id_position: int
+  name: str
+  is_enabled: bool
 
 
 class CollaboratorResponse(AppModel):

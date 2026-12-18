@@ -1,3 +1,5 @@
+import csv
+import io
 import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -143,3 +145,84 @@ async def _get_work_places(db: AsyncSession, ids: list[int]) -> list[models.Work
   if len(work_places) != len(unique_ids):
     raise NotFoundError("Lugar de trabajo")
   return work_places
+
+
+IMPORT_COLUMNS = (
+  "rut", "first_name", "last_name", "maternal_last_name", "union_status", "position", "work_places",
+)
+IMPORT_REQUIRED_COLUMNS = ("rut", "first_name", "last_name")
+DEFAULT_UNION_STATUS = "No sindicalizado"
+
+
+def import_template() -> str:
+  buffer = io.StringIO()
+  writer = csv.writer(buffer)
+  writer.writerow(IMPORT_COLUMNS)
+  writer.writerow([
+    "12345678-9", "Ana", "Pérez", "Soto", "No sindicalizado",
+    "Secretario/a Administrativo", "Lugar de Trabajo 01|Lugar de Trabajo 02",
+  ])
+  return buffer.getvalue()
+
+
+async def import_csv(db: AsyncSession, content: str) -> dtos.CollaboratorImportResponse:
+  reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")))
+  headers = {(name or "").strip().lower() for name in (reader.fieldnames or [])}
+  missing = [column for column in IMPORT_REQUIRED_COLUMNS if column not in headers]
+  if missing:
+    raise BadRequestError(f"Faltan columnas obligatorias: {', '.join(missing)}")
+
+  created = updated = 0
+  failed: list[dtos.CollaboratorImportError] = []
+
+  for index, raw in enumerate(reader, start=2):
+    row = {(key or "").strip().lower(): (value or "").strip() for key, value in raw.items()}
+    rut = row.get("rut", "").upper()
+    if not any(row.values()):
+      continue
+    try:
+      data = await _build_import_request(db, row)
+      existing = await repository.get_by_rut(db, data.rut)
+      if existing:
+        await update(db, existing.id_collaborator, data)
+        updated += 1
+      else:
+        await create(db, data)
+        created += 1
+    except (BadRequestError, ConflictError, NotFoundError) as error:
+      failed.append(dtos.CollaboratorImportError(
+        row=index, rut=rut or None, detail=getattr(error, "detail", str(error)),
+      ))
+
+  return dtos.CollaboratorImportResponse(created=created, updated=updated, failed=failed)
+
+
+async def _build_import_request(db: AsyncSession, row: dict) -> dtos.CollaboratorRequest:
+  union_name = row.get("union_status") or DEFAULT_UNION_STATUS
+  union_status = await repository.get_union_status_by_name(db, union_name)
+  if not union_status:
+    raise NotFoundError(f"Estatus sindical '{union_name}'")
+
+  position_id = None
+  if row.get("position"):
+    position = await repository.get_position_by_name(db, row["position"])
+    if not position:
+      raise NotFoundError(f"Cargo '{row['position']}'")
+    position_id = position.id_position
+
+  place_names = [name.strip() for name in (row.get("work_places") or "").split("|") if name.strip()]
+  places = await repository.get_work_places_by_names(db, place_names)
+  found = {place.name.lower() for place in places}
+  unknown = [name for name in place_names if name.lower() not in found]
+  if unknown:
+    raise NotFoundError(f"Lugar de trabajo '{', '.join(unknown)}'")
+
+  return dtos.CollaboratorRequest(
+    rut=row.get("rut", ""),
+    first_name=row.get("first_name", ""),
+    last_name=row.get("last_name", ""),
+    maternal_last_name=row.get("maternal_last_name") or None,
+    union_status_id=union_status.id_union_status,
+    position_id=position_id,
+    work_place_ids=[place.id_work_place for place in places],
+  )
