@@ -14,6 +14,7 @@ from src.api.area.routes import router as area_router
 from src.api.auth.routes import router as auth_router
 from src.api.collaborator.routes import router as collaborator_router
 from src.api.config.routes import router as config_router
+from src.api.export.routes import router as export_router
 from src.api.permission.routes import router as permission_router
 from src.api.position.routes import router as position_router
 from src.api.union_status.routes import router as union_status_router
@@ -162,6 +163,7 @@ async def favicon():
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(config_router, prefix="/api")
+app.include_router(export_router, prefix="/api")
 app.include_router(area_router, prefix="/api")
 app.include_router(work_place_router, prefix="/api")
 app.include_router(collaborator_router, prefix="/api")
