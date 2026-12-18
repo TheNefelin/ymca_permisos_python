@@ -21,9 +21,10 @@ limiter.enabled = False
 # Solo las tablas de ESTE proyecto (prefijo ymca_ de postgre_schema.sql).
 # La BD de test es compartida con otras apps: el aislamiento lo da esta lista.
 TEST_TABLES = [
-  "ymca_audit_log", "ymca_sessions", "ymca_users", "ymca_user_roles", "ymca_permissions",
-  "ymca_permission_statuses", "ymca_permission_periods", "ymca_collaborator_work_places",
-  "ymca_collaborators", "ymca_union_status", "ymca_work_places", "ymca_areas",
+  "ymca_audit_log", "ymca_sessions", "ymca_users", "ymca_user_roles", "ymca_permission_details",
+  "ymca_permissions", "ymca_permission_statuses", "ymca_permission_periods",
+  "ymca_collaborator_work_places", "ymca_collaborators", "ymca_union_status",
+  "ymca_work_places", "ymca_areas",
 ]
 
 

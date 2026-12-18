@@ -136,35 +136,77 @@ INSERT INTO ymca_permission_periods (id_permission_period, name, value, is_enabl
 ON CONFLICT DO NOTHING;
 
 -- Permission statuses
-INSERT INTO ymca_permission_statuses (id_permission_status, name, counts_toward_limit, is_enabled) VALUES
-  (1, E'Solicitado', FALSE, TRUE),
-  (2, E'Concedido', TRUE, TRUE),
-  (3, E'Modificado', FALSE, TRUE),
-  (4, E'Cancelado', FALSE, TRUE)
+INSERT INTO ymca_permission_statuses (id_permission_status, name, counts_toward_limit, is_final, is_enabled) VALUES
+  (1, E'Solicitado', FALSE, FALSE, TRUE),
+  (2, E'Concedido', TRUE, FALSE, TRUE),
+  (3, E'Modificado', FALSE, TRUE, TRUE),
+  (4, E'Cancelado', FALSE, TRUE, TRUE)
 ON CONFLICT DO NOTHING;
 
--- Permissions (el trigger valida el máximo de días según estatus sindical)
-INSERT INTO ymca_permissions (collaborator_id, permission_date, permission_period_id, permission_status_id)
-SELECT c.id_collaborator, x.permission_date, x.permission_period_id, x.permission_status_id
+-- Permissions: cabecera (solicitud) + detalle (día/jornada). El trigger valida el
+-- máximo de días concedidos por año según estatus sindical.
+INSERT INTO ymca_permissions (id_permission, collaborator_id, permission_status_id)
+SELECT x.id_permission, c.id_collaborator, x.permission_status_id
 FROM (VALUES
-  (E'11883910-2', DATE '2026-09-12', 2, 2),
-  (E'10620223-0', DATE '2026-02-13', 3, 2),
-  (E'24060376-4', DATE '2026-06-14', 2, 2),
-  (E'12952451-0', DATE '2026-09-16', 3, 2),
-  (E'26841570-K', DATE '2026-02-09', 1, 2),
-  (E'11075745-K', DATE '2026-09-04', 3, 2),
-  (E'12158480-8', DATE '2026-02-05', 3, 2),
-  (E'16418275-4', DATE '2026-10-27', 3, 4),
-  (E'26841570-K', DATE '2026-05-30', 3, 2),
-  (E'15303905-4', DATE '2026-07-01', 1, 2),
-  (E'26841570-K', DATE '2026-07-05', 1, 2),
-  (E'12961630-K', DATE '2026-03-05', 2, 3),
-  (E'10620223-0', DATE '2026-04-26', 2, 2),
-  (E'11883910-2', DATE '2026-05-11', 2, 2),
-  (E'15303905-4', DATE '2026-09-16', 1, 2)
-) AS x(rut, permission_date, permission_period_id, permission_status_id)
+  (1, E'11883910-2', 2),
+  (2, E'10620223-0', 2),
+  (3, E'24060376-4', 2),
+  (4, E'12952451-0', 2),
+  (5, E'26841570-K', 2),
+  (6, E'11075745-K', 2),
+  (7, E'12158480-8', 2),
+  (8, E'16418275-4', 4),
+  (9, E'26841570-K', 2),
+  (10, E'15303905-4', 2),
+  (11, E'26841570-K', 2),
+  (12, E'10620223-0', 2),
+  (13, E'11883910-2', 2),
+  (14, E'15303905-4', 2),
+  (15, E'19866024-8', 1),
+  (16, E'19866024-8', 2),
+  (17, E'19866024-8', 4),
+  (18, E'19866024-8', 1),
+  (19, E'19866024-8', 2),
+  (20, E'19866024-8', 4),
+  (21, E'19866024-8', 1),
+  (22, E'19866024-8', 2),
+  (23, E'19866024-8', 4)
+) AS x(id_permission, rut, permission_status_id)
 JOIN ymca_collaborators c ON c.rut = x.rut
 ON CONFLICT DO NOTHING;
+
+INSERT INTO ymca_permission_details (permission_id, collaborator_id, permission_date, permission_period_id)
+SELECT p.id_permission, p.collaborator_id, x.permission_date, x.permission_period_id
+FROM (VALUES
+  (1, DATE '2026-09-12', 2),
+  (2, DATE '2026-02-13', 3),
+  (3, DATE '2026-06-14', 2),
+  (4, DATE '2026-09-16', 3),
+  (5, DATE '2026-02-09', 1),
+  (6, DATE '2026-09-04', 3),
+  (7, DATE '2026-02-05', 3),
+  (8, DATE '2026-10-27', 3),
+  (9, DATE '2026-05-30', 3),
+  (10, DATE '2026-07-01', 1),
+  (11, DATE '2026-07-05', 1),
+  (12, DATE '2026-04-26', 2),
+  (13, DATE '2026-05-11', 2),
+  (14, DATE '2026-09-16', 1),
+  (15, DATE '2024-03-05', 1),
+  (16, DATE '2024-06-10', 2),
+  (17, DATE '2024-11-20', 1),
+  (18, DATE '2025-02-11', 2),
+  (19, DATE '2025-04-22', 1),
+  (20, DATE '2025-09-07', 2),
+  (21, DATE '2026-01-14', 3),
+  (22, DATE '2026-03-03', 2),
+  (23, DATE '2026-07-28', 3)
+) AS x(permission_id, permission_date, permission_period_id)
+JOIN ymca_permissions p ON p.id_permission = x.permission_id
+ON CONFLICT DO NOTHING;
+
+SELECT setval('ymca_permissions_id_permission_seq', (SELECT COALESCE(MAX(id_permission), 0) + 1 FROM ymca_permissions), false);
+SELECT setval('ymca_permission_details_id_permission_detail_seq', (SELECT COALESCE(MAX(id_permission_detail), 0) + 1 FROM ymca_permission_details), false);
 
 -- User roles
 INSERT INTO ymca_user_roles (id_user_role, name, is_enabled) VALUES

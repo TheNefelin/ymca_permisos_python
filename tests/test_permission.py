@@ -26,58 +26,68 @@ async def _seed_collaborator(db: AsyncSession) -> models.Collaborator:
   return collaborator
 
 
+async def _seed_permission(
+  db: AsyncSession,
+  collaborator: models.Collaborator,
+  status: models.PermissionStatus,
+  permission_date: date,
+  period: models.PermissionPeriod,
+) -> models.Permission:
+  header = models.Permission(
+    collaborator_id=collaborator.id_collaborator,
+    permission_status_id=status.id_permission_status,
+  )
+  db.add(header)
+  await db.flush()
+  db.add(models.PermissionDetail(
+    permission_id=header.id_permission,
+    collaborator_id=collaborator.id_collaborator,
+    permission_date=permission_date,
+    permission_period_id=period.id_permission_period,
+  ))
+  await db.flush()
+  return header
+
+
 async def test_list_permissions_by_collaborator_and_year(client: AsyncClient, db: AsyncSession):
   full, half, requested, granted = await _seed_catalogs(db)
   collaborator = await _seed_collaborator(db)
-  db.add_all([
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2026, 3, 10),
-      permission_period_id=full.id_permission_period,
-      permission_status_id=granted.id_permission_status,
-    ),
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2026, 7, 1),
-      permission_period_id=half.id_permission_period,
-      permission_status_id=requested.id_permission_status,
-    ),
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2025, 12, 31),
-      permission_period_id=full.id_permission_period,
-      permission_status_id=granted.id_permission_status,
-    ),
-  ])
+  await _seed_permission(db, collaborator, granted, date(2026, 3, 10), full)
+  await _seed_permission(db, collaborator, requested, date(2026, 7, 1), half)
+  await _seed_permission(db, collaborator, granted, date(2025, 12, 31), full)
+  canceled = models.PermissionStatus(name="Cancelado", counts_toward_limit=False, is_final=True)
+  db.add(canceled)
   await db.flush()
+  await _seed_permission(db, collaborator, canceled, date(2026, 8, 1), full)
 
   body = (
     await client.get(f"/api/permissions?collaborator_id={collaborator.id_collaborator}&year=2026")
   ).json()
   assert body["total"] == 2
-  assert [item["permission_date"] for item in body["items"]] == ["2026-07-01", "2026-03-10"]
+  assert [item["details"][0]["permission_date"] for item in body["items"]] == ["2026-07-01", "2026-03-10"]
+  assert body["items"][0]["total_days"] == 0.5
+  assert body["items"][0]["permission_status"]["name"] == "Solicitado"
   assert body["items"][1]["permission_status"]["name"] == "Concedido"
-  assert body["items"][1]["permission_period"]["name"] == "Jornada completa"
+
+  history = (
+    await client.get(
+      f"/api/permissions?collaborator_id={collaborator.id_collaborator}&year=2026&include_final=true"
+    )
+  ).json()
+  assert history["total"] == 3
+
+  all_years = (
+    await client.get(f"/api/permissions?collaborator_id={collaborator.id_collaborator}")
+  ).json()
+  assert all_years["total"] == 3
 
 
 async def test_permission_summary_counts_only_granted(client: AsyncClient, db: AsyncSession):
   full, half, requested, granted = await _seed_catalogs(db)
   collaborator = await _seed_collaborator(db)
-  db.add_all([
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2026, 3, 10),
-      permission_period_id=full.id_permission_period,
-      permission_status_id=granted.id_permission_status,
-    ),
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2026, 4, 1),
-      permission_period_id=half.id_permission_period,
-      permission_status_id=granted.id_permission_status,
-    ),
-    models.Permission(
-      collaborator_id=collaborator.id_collaborator, permission_date=date(2026, 5, 1),
-      permission_period_id=full.id_permission_period,
-      permission_status_id=requested.id_permission_status,
-    ),
-  ])
-  await db.flush()
+  await _seed_permission(db, collaborator, granted, date(2026, 3, 10), full)
+  await _seed_permission(db, collaborator, granted, date(2026, 4, 1), half)
+  await _seed_permission(db, collaborator, requested, date(2026, 5, 1), full)
 
   body = (
     await client.get(f"/api/permissions/summary/{collaborator.id_collaborator}?year=2026")
@@ -94,3 +104,72 @@ async def test_permission_summary_counts_only_granted(client: AsyncClient, db: A
 async def test_permissions_unknown_collaborator(client: AsyncClient):
   assert (await client.get("/api/permissions?collaborator_id=999")).status_code == 404
   assert (await client.get("/api/permissions/summary/999")).status_code == 404
+
+
+async def test_permission_catalogs(client: AsyncClient, db: AsyncSession):
+  await _seed_catalogs(db)
+
+  body = (await client.get("/api/permissions/catalogs")).json()
+  assert [p["name"] for p in body["periods"]] == ["Jornada completa", "Medio día AM"]
+  assert body["periods"][0]["value"] == 1.0
+  assert [s["name"] for s in body["statuses"]] == ["Solicitado", "Concedido"]
+
+
+async def test_create_permission(client: AsyncClient, db: AsyncSession):
+  full, half, _requested, _granted = await _seed_catalogs(db)
+  collaborator = await _seed_collaborator(db)
+
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "reason": "Trámite",
+    "details": [
+      {"permission_date": "2026-03-10", "permission_period_id": full.id_permission_period},
+      {"permission_date": "2026-03-11", "permission_period_id": half.id_permission_period},
+    ],
+  })
+  assert response.status_code == 201
+
+  body = response.json()
+  assert body["total_days"] == 1.5
+  assert body["permission_status"]["name"] == "Solicitado"
+  assert [d["permission_date"] for d in body["details"]] == ["2026-03-10", "2026-03-11"]
+
+
+async def test_create_permission_exceeds_limit(client: AsyncClient, db: AsyncSession):
+  full, half, _requested, granted = await _seed_catalogs(db)
+  collaborator = await _seed_collaborator(db)  # tope 5 días
+  for day in range(1, 5):
+    await _seed_permission(db, collaborator, granted, date(2026, 1, day), full)
+  await _seed_permission(db, collaborator, granted, date(2026, 1, 10), half)
+
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [{"permission_date": "2026-02-01", "permission_period_id": full.id_permission_period}],
+  })
+  assert response.status_code == 400
+
+
+async def test_create_permission_duplicate_day(client: AsyncClient, db: AsyncSession):
+  full, _half, _requested, granted = await _seed_catalogs(db)
+  collaborator = await _seed_collaborator(db)
+  await _seed_permission(db, collaborator, granted, date(2026, 3, 10), full)
+
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [{"permission_date": "2026-03-10", "permission_period_id": full.id_permission_period}],
+  })
+  assert response.status_code == 409
+
+
+async def test_create_permission_more_than_one_day_per_date(client: AsyncClient, db: AsyncSession):
+  full, half, _requested, _granted = await _seed_catalogs(db)
+  collaborator = await _seed_collaborator(db)
+
+  response = await client.post("/api/permissions", json={
+    "collaborator_id": collaborator.id_collaborator,
+    "details": [
+      {"permission_date": "2026-03-10", "permission_period_id": full.id_permission_period},
+      {"permission_date": "2026-03-10", "permission_period_id": half.id_permission_period},
+    ],
+  })
+  assert response.status_code == 400

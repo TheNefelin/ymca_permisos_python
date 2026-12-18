@@ -254,13 +254,20 @@ class PermissionStatusResponse(AppModel):
   id_permission_status: int
   name: str
   counts_toward_limit: bool
+  is_final: bool
+
+
+class PermissionDetailResponse(AppModel):
+  id_permission_detail: int
+  permission_date: date
+  permission_period: PermissionPeriodResponse
 
 
 class PermissionResponse(AppModel):
   id_permission: int
-  permission_date: date
-  permission_period: PermissionPeriodResponse
   permission_status: PermissionStatusResponse
+  details: list[PermissionDetailResponse]
+  total_days: float
   created_at: datetime
   updated_at: datetime
 
@@ -271,3 +278,34 @@ class PermissionSummaryResponse(BaseModel):
   used_days: float
   remaining_days: float
   total_permissions: int
+
+
+class PermissionCatalogsResponse(BaseModel):
+  periods: list[PermissionPeriodResponse]
+  statuses: list[PermissionStatusResponse]
+
+
+class PermissionDetailRequest(BaseModel):
+  permission_date: date
+  permission_period_id: int = Field(ge=1)
+
+
+class PermissionRequest(BaseModel):
+  collaborator_id: int = Field(ge=1)
+  reason: str | None = Field(default=None, max_length=500)
+  details: list[PermissionDetailRequest] = Field(min_length=1)
+
+  @field_validator("reason")
+  @classmethod
+  def normalize_reason(cls, value: str | None) -> str | None:
+    if value is None:
+      return None
+    return value.strip() or None
+
+  @field_validator("details")
+  @classmethod
+  def unique_details(cls, value: list[PermissionDetailRequest]) -> list[PermissionDetailRequest]:
+    keys = [(d.permission_date, d.permission_period_id) for d in value]
+    if len(keys) != len(set(keys)):
+      raise ValueError("no se puede repetir la misma fecha y jornada")
+    return value

@@ -1,7 +1,10 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, func
+from sqlalchemy import (
+  Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Numeric,
+  SmallInteger, String, Text, func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -170,6 +173,7 @@ class PermissionStatus(Base):
   id_permission_status: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
   name: Mapped[str] = mapped_column(String(30), nullable=False, unique=True)
   counts_toward_limit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+  is_final: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
   is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
   created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
   updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -182,19 +186,40 @@ class Permission(Base):
   collaborator_id: Mapped[int] = mapped_column(
     Integer, ForeignKey("ymca_collaborators.id_collaborator"), nullable=False
   )
-  permission_date: Mapped[date] = mapped_column(Date, nullable=False)
-  permission_period_id: Mapped[int] = mapped_column(
-    Integer, ForeignKey("ymca_permission_periods.id_permission_period"), nullable=False
-  )
   permission_status_id: Mapped[int] = mapped_column(
     Integer, ForeignKey("ymca_permission_statuses.id_permission_status"), nullable=False, default=1
   )
+  reason: Mapped[str | None] = mapped_column(Text, nullable=True)
   created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
   updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
   collaborator: Mapped["Collaborator"] = relationship()
-  permission_period: Mapped["PermissionPeriod"] = relationship()
   permission_status: Mapped["PermissionStatus"] = relationship()
+  details: Mapped[list["PermissionDetail"]] = relationship(
+    back_populates="permission", order_by="PermissionDetail.permission_date"
+  )
+
+
+class PermissionDetail(Base):
+  __tablename__ = "ymca_permission_details"
+  __table_args__ = (
+    ForeignKeyConstraint(
+      ["permission_id", "collaborator_id"],
+      ["ymca_permissions.id_permission", "ymca_permissions.collaborator_id"],
+    ),
+  )
+
+  id_permission_detail: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+  permission_id: Mapped[int] = mapped_column(Integer, nullable=False)
+  collaborator_id: Mapped[int] = mapped_column(Integer, nullable=False)
+  permission_date: Mapped[date] = mapped_column(Date, nullable=False)
+  permission_period_id: Mapped[int] = mapped_column(
+    Integer, ForeignKey("ymca_permission_periods.id_permission_period"), nullable=False
+  )
+  created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+  permission: Mapped["Permission"] = relationship(back_populates="details")
+  permission_period: Mapped["PermissionPeriod"] = relationship()
 
 
 # ======================================================================
