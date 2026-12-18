@@ -69,6 +69,7 @@ async def _clean_tables(session: AsyncSession) -> None:
 async def _seed_minimum(session: AsyncSession) -> None:
   admin_role = models.UserRole(id_user_role=1, name="Administrador/a")
   session.add_all([
+    models.Position(id_position=1, name="Cargo base"),
     models.UnionStatus(id_union_status=1, name="No sindicalizado", days=5),
     models.UnionStatus(id_union_status=2, name="Sindicalizado", days=6),
     admin_role,
@@ -83,6 +84,7 @@ async def _seed_minimum(session: AsyncSession) -> None:
   for table, column in (
     ("ymca_user_roles", "id_user_role"),
     ("ymca_union_status", "id_union_status"),
+    ("ymca_positions", "id_position"),
     ("ymca_users", "id_user"),
   ):
     await session.execute(text(f"SELECT setval('{table}_{column}_seq', (SELECT MAX({column}) FROM {table}))"))

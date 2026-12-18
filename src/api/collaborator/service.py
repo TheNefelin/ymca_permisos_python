@@ -159,7 +159,7 @@ def import_template() -> str:
   writer = csv.writer(buffer)
   writer.writerow(IMPORT_COLUMNS)
   writer.writerow([
-    "12345678-9", "Ana", "Pérez", "Soto", "No sindicalizado",
+    "12345678-5", "Ana", "Pérez", "Soto", "No sindicalizado",
     "Secretario/a Administrativo", "Lugar de Trabajo 01|Lugar de Trabajo 02",
   ])
   return buffer.getvalue()
@@ -203,12 +203,13 @@ async def _build_import_request(db: AsyncSession, row: dict) -> dtos.Collaborato
   if not union_status:
     raise NotFoundError(f"Estatus sindical '{union_name}'")
 
-  position_id = None
-  if row.get("position"):
-    position = await repository.get_position_by_name(db, row["position"])
-    if not position:
-      raise NotFoundError(f"Cargo '{row['position']}'")
-    position_id = position.id_position
+  position_name = row.get("position")
+  if not position_name:
+    raise BadRequestError("El cargo es obligatorio")
+  position = await repository.get_position_by_name(db, position_name)
+  if not position:
+    raise NotFoundError(f"Cargo '{position_name}'")
+  position_id = position.id_position
 
   place_names = [name.strip() for name in (row.get("work_places") or "").split("|") if name.strip()]
   places = await repository.get_work_places_by_names(db, place_names)

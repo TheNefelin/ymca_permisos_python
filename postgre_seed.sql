@@ -73,35 +73,36 @@ ON CONFLICT DO NOTHING;
 SELECT setval('ymca_positions_id_position_seq', (SELECT COALESCE(MAX(id_position), 0) FROM ymca_positions));
 
 -- Collaborators
-INSERT INTO ymca_collaborators (rut, first_name, last_name, maternal_last_name, union_status_id)
-SELECT x.rut, x.first_name, x.last_name, x.maternal_last_name, u.id_union_status
+INSERT INTO ymca_collaborators (rut, first_name, last_name, maternal_last_name, union_status_id, position_id)
+SELECT x.rut, x.first_name, x.last_name, x.maternal_last_name, u.id_union_status, p.id_position
 FROM (VALUES
-  (E'19866024-8', E'Gon', E'Freecss', E'Hunt', E'Sindicalizado'),
-  (E'10620223-0', E'Killua', E'Zoldyck', E'Lightning', E'No sindicalizado'),
-  (E'12158480-8', E'Luffy', E'Monkey', E'D.', E'No sindicalizado'),
-  (E'26026717-5', E'Zoro', E'Roronoa', E'Moss', E'Sindicalizado'),
-  (E'11883910-2', E'Naruto', E'Uzumaki', E'Whirlpool', E'Sindicalizado'),
-  (E'17075310-0', E'Sasuke', E'Uchiha', E'Fan', E'No sindicalizado'),
-  (E'23244500-9', E'Goku', E'Son', E'Kame', E'No sindicalizado'),
-  (E'13154104-K', E'Vegeta', E'Saiyan', E'Prince', E'Sindicalizado'),
-  (E'11075745-K', E'Levi', E'Ackerman', E'Titan', E'Sindicalizado'),
-  (E'16418275-4', E'Mikasa', E'Ackerman', E'Scarf', E'No sindicalizado'),
-  (E'13468605-7', E'Sakura', E'Haruno', E'Spring', E'Sindicalizado'),
-  (E'12952451-0', E'Kurapika', E'Kurta', E'Scarlet', E'Sindicalizado'),
-  (E'15303905-4', E'Biscuit', E'Krueger', E'Star', E'Sindicalizado'),
-  (E'10999883-4', E'Alphonse', E'Elric', E'Armor', E'No sindicalizado'),
-  (E'26841570-K', E'Edward', E'Elric', E'Steel', E'Sindicalizado'),
-  (E'24206344-9', E'Satoru', E'Gojo', E'Limitless', E'Sindicalizado'),
-  (E'15031971-4', E'Hisoka', E'Morow', E'Bungee', E'No sindicalizado'),
-  (E'19074688-7', E'Nami', E'Belle', E'Orange', E'No sindicalizado'),
-  (E'24060376-4', E'Bulma', E'Brief', E'Capsule', E'No sindicalizado'),
-  (E'12961630-K', E'Leorio', E'Paladiknight', E'Medic', E'Sindicalizado'),
-  (E'12345678-5', E'Admin', E'YMCA', NULL, E'No sindicalizado'),
-  (E'11111111-1', E'Director', E'YMCA', NULL, E'No sindicalizado'),
-  (E'22222222-2', E'Secretario', E'YMCA', NULL, E'No sindicalizado'),
-  (E'33333333-3', E'Colaborador', E'YMCA', NULL, E'No sindicalizado')
-) AS x(rut, first_name, last_name, maternal_last_name, union_status_name)
+  (E'19866024-8', E'Gon', E'Freecss', E'Hunt', E'Sindicalizado', E'Jefe de Área'),
+  (E'10620223-0', E'Killua', E'Zoldyck', E'Lightning', E'No sindicalizado', E'Colaborador/a'),
+  (E'12158480-8', E'Luffy', E'Monkey', E'D.', E'No sindicalizado', E'Colaborador/a'),
+  (E'26026717-5', E'Zoro', E'Roronoa', E'Moss', E'Sindicalizado', E'Colaborador/a'),
+  (E'11883910-2', E'Naruto', E'Uzumaki', E'Whirlpool', E'Sindicalizado', E'Colaborador/a'),
+  (E'17075310-0', E'Sasuke', E'Uchiha', E'Fan', E'No sindicalizado', E'Colaborador/a'),
+  (E'23244500-9', E'Goku', E'Son', E'Kame', E'No sindicalizado', E'Colaborador/a'),
+  (E'13154104-K', E'Vegeta', E'Saiyan', E'Prince', E'Sindicalizado', E'Colaborador/a'),
+  (E'11075745-K', E'Levi', E'Ackerman', E'Titan', E'Sindicalizado', E'Colaborador/a'),
+  (E'16418275-4', E'Mikasa', E'Ackerman', E'Scarf', E'No sindicalizado', E'Colaborador/a'),
+  (E'13468605-7', E'Sakura', E'Haruno', E'Spring', E'Sindicalizado', E'Colaborador/a'),
+  (E'12952451-0', E'Kurapika', E'Kurta', E'Scarlet', E'Sindicalizado', E'Colaborador/a'),
+  (E'15303905-4', E'Biscuit', E'Krueger', E'Star', E'Sindicalizado', E'Colaborador/a'),
+  (E'10999883-4', E'Alphonse', E'Elric', E'Armor', E'No sindicalizado', E'Colaborador/a'),
+  (E'26841570-K', E'Edward', E'Elric', E'Steel', E'Sindicalizado', E'Colaborador/a'),
+  (E'24206344-9', E'Satoru', E'Gojo', E'Limitless', E'Sindicalizado', E'Colaborador/a'),
+  (E'15031971-4', E'Hisoka', E'Morow', E'Bungee', E'No sindicalizado', E'Colaborador/a'),
+  (E'19074688-7', E'Nami', E'Belle', E'Orange', E'No sindicalizado', E'Colaborador/a'),
+  (E'24060376-4', E'Bulma', E'Brief', E'Capsule', E'No sindicalizado', E'Colaborador/a'),
+  (E'12961630-K', E'Leorio', E'Paladiknight', E'Medic', E'Sindicalizado', E'Colaborador/a'),
+  (E'12345678-5', E'Admin', E'YMCA', NULL, E'No sindicalizado', E'Administrador/a'),
+  (E'11111111-1', E'Director', E'YMCA', NULL, E'No sindicalizado', E'Director/a'),
+  (E'22222222-2', E'Secretario', E'YMCA', NULL, E'No sindicalizado', E'Secretario/a Administrativo'),
+  (E'33333333-3', E'Colaborador', E'YMCA', NULL, E'No sindicalizado', E'Colaborador/a')
+) AS x(rut, first_name, last_name, maternal_last_name, union_status_name, position_name)
 JOIN ymca_union_status u ON u.name = x.union_status_name
+JOIN ymca_positions p ON p.name = x.position_name
 ON CONFLICT (rut) DO NOTHING;
 
 -- Collaborator - Work places (N:N). Membresías ficticias para probar el N:N;

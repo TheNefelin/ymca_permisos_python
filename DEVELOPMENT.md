@@ -34,6 +34,7 @@
 | 2026-12-18 | Aceptado | Una fecha admite 1 día activo entre todas las solicitudes (1 completa o 1 AM + 1 PM); un permiso cerrado no bloquea |
 | 2026-12-18 | Aceptado | Cargo como catálogo maestro `ymca_positions` + `position_id` en colaboradores |
 | 2026-12-18 | Aceptado | Importación de colaboradores por CSV con claves naturales (nombres) y upsert por RUT |
+| 2026-12-18 | Propuesto | Cargo obligatorio: un solo `position_id` por colaborador |
 | 2026-12-17 | Aceptado | API de lectura de permisos por colaborador y año (lista paginada + resumen de cupo) |
 
 ## Pendientes

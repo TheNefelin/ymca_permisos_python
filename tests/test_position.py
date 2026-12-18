@@ -15,8 +15,8 @@ async def test_list_positions(client: AsyncClient, db: AsyncSession):
   assert response.status_code == 200
 
   body = response.json()
-  assert body["total"] == 2
-  assert [item["name"] for item in body["items"]] == ["Cargo A", "Cargo B"]
+  assert body["total"] == 3
+  assert {item["name"] for item in body["items"]} == {"Cargo A", "Cargo B", "Cargo base"}
 
 
 async def test_search_positions(client: AsyncClient, db: AsyncSession):
@@ -72,7 +72,7 @@ async def test_delete_position(client: AsyncClient, db: AsyncSession):
   await db.flush()
 
   assert (await client.delete(f"/api/positions/{position.id_position}")).status_code == 204
-  assert (await client.get("/api/positions")).json()["total"] == 0
+  assert (await client.get("/api/positions")).json()["total"] == 1
 
 
 async def test_delete_position_with_collaborator(client: AsyncClient, db: AsyncSession):

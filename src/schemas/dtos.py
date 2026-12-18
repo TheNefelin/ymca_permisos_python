@@ -262,7 +262,7 @@ class CollaboratorRequest(BaseModel):
   last_name: str = Field(min_length=1, max_length=100)
   maternal_last_name: str | None = Field(default=None, max_length=100)
   union_status_id: int = Field(ge=1)
-  position_id: int | None = Field(default=None, ge=1)
+  position_id: int = Field(ge=1)
   work_place_ids: list[int] = Field(default_factory=list)
 
   @field_validator("rut")
