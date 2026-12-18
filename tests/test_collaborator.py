@@ -99,6 +99,9 @@ async def test_list_union_statuses(client: AsyncClient):
 
 async def test_create_collaborator(client: AsyncClient, db: AsyncSession):
   work_place = await _seed_work_place(db)
+  position = models.Position(name="Cargo A")
+  db.add(position)
+  await db.flush()
 
   response = await client.post("/api/collaborators", json={
     "rut": "22222222-2",
@@ -106,6 +109,7 @@ async def test_create_collaborator(client: AsyncClient, db: AsyncSession):
     "last_name": "Gómez",
     "maternal_last_name": "Díaz",
     "union_status_id": 2,
+    "position_id": position.id_position,
     "work_place_ids": [work_place.id_work_place],
   })
   assert response.status_code == 201
@@ -113,6 +117,7 @@ async def test_create_collaborator(client: AsyncClient, db: AsyncSession):
   body = response.json()
   assert body["rut"] == "22222222-2"
   assert body["union_status"]["name"] == "Sindicalizado"
+  assert body["position"]["name"] == "Cargo A"
   assert body["work_places"][0]["name"] == "LUGAR UNO"
 
 

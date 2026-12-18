@@ -24,7 +24,7 @@ TEST_TABLES = [
   "ymca_audit_log", "ymca_sessions", "ymca_users", "ymca_user_roles", "ymca_permission_details",
   "ymca_permissions", "ymca_permission_statuses", "ymca_permission_periods",
   "ymca_collaborator_work_places", "ymca_collaborators", "ymca_union_status",
-  "ymca_work_places", "ymca_areas",
+  "ymca_positions", "ymca_work_places", "ymca_areas",
 ]
 
 

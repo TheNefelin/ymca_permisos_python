@@ -46,6 +46,8 @@ async def create(db: AsyncSession, data: dtos.CollaboratorRequest) -> dtos.Colla
   union_status = await repository.get_union_status_by_id(db, data.union_status_id)
   if not union_status:
     raise NotFoundError("Estatus sindical")
+  if data.position_id is not None and not await repository.get_position_by_id(db, data.position_id):
+    raise NotFoundError("Cargo")
 
   work_places = await _get_work_places(db, data.work_place_ids)
   entity = await repository.create(db, _payload(data), work_places)
@@ -71,6 +73,8 @@ async def update(db: AsyncSession, id: int, data: dtos.CollaboratorRequest) -> d
   union_status = await repository.get_union_status_by_id(db, data.union_status_id)
   if not union_status:
     raise NotFoundError("Estatus sindical")
+  if data.position_id is not None and not await repository.get_position_by_id(db, data.position_id):
+    raise NotFoundError("Cargo")
 
   work_places = await _get_work_places(db, data.work_place_ids)
   old_values = _snapshot(entity)
@@ -126,6 +130,7 @@ def _snapshot(entity: models.Collaborator) -> dict:
     "last_name": entity.last_name,
     "maternal_last_name": entity.maternal_last_name,
     "union_status_id": entity.union_status_id,
+    "position_id": entity.position_id,
     "work_place_ids": sorted(work_place.id_work_place for work_place in entity.work_places),
   }
 

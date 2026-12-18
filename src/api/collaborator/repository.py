@@ -50,6 +50,7 @@ async def get_all(
     select(models.Collaborator)
     .options(
       selectinload(models.Collaborator.union_status),
+      selectinload(models.Collaborator.position),
       selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
     )
   )
@@ -72,6 +73,7 @@ async def get_by_id(
     select(models.Collaborator)
     .options(
       selectinload(models.Collaborator.union_status),
+      selectinload(models.Collaborator.position),
       selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
     )
     .where(models.Collaborator.id_collaborator == id)
@@ -97,6 +99,10 @@ async def get_union_statuses(db: AsyncSession) -> list[models.UnionStatus]:
 
 async def get_union_status_by_id(db: AsyncSession, id: int) -> models.UnionStatus | None:
   return await db.get(models.UnionStatus, id)
+
+
+async def get_position_by_id(db: AsyncSession, id: int) -> models.Position | None:
+  return await db.get(models.Position, id)
 
 
 async def get_work_places_by_ids(db: AsyncSession, ids: list[int]) -> list[models.WorkPlace]:

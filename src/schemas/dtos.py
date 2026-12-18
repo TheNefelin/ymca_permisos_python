@@ -208,6 +208,21 @@ class UnionStatusRequest(BaseModel):
     return value.strip()
 
 
+class PositionResponse(AppModel):
+  id_position: int
+  name: str
+  is_enabled: bool
+
+
+class PositionRequest(BaseModel):
+  name: str = Field(min_length=1, max_length=100)
+
+  @field_validator("name")
+  @classmethod
+  def strip_name(cls, value: str) -> str:
+    return value.strip()
+
+
 class CollaboratorResponse(AppModel):
   id_collaborator: int
   rut: str
@@ -215,6 +230,7 @@ class CollaboratorResponse(AppModel):
   last_name: str
   maternal_last_name: str | None
   union_status: UnionStatusResponse
+  position: PositionResponse | None
   work_places: list[WorkPlaceResponse]
   created_at: datetime
   updated_at: datetime
@@ -226,6 +242,7 @@ class CollaboratorRequest(BaseModel):
   last_name: str = Field(min_length=1, max_length=100)
   maternal_last_name: str | None = Field(default=None, max_length=100)
   union_status_id: int = Field(ge=1)
+  position_id: int | None = Field(default=None, ge=1)
   work_place_ids: list[int] = Field(default_factory=list)
 
   @field_validator("rut")

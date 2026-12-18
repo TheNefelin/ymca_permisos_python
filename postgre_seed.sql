@@ -61,6 +61,17 @@ INSERT INTO ymca_union_status (id_union_status, name, days, is_enabled) VALUES
   (2, E'Sindicalizado', 6, TRUE)
 ON CONFLICT DO NOTHING;
 
+-- Positions (cargos del colaborador)
+INSERT INTO ymca_positions (id_position, name, is_enabled) VALUES
+  (1, E'Administrador/a', TRUE),
+  (2, E'Director/a', TRUE),
+  (3, E'Secretario/a Administrativo', TRUE),
+  (4, E'Colaborador/a', TRUE),
+  (5, E'Jefe de Área', TRUE)
+ON CONFLICT DO NOTHING;
+
+SELECT setval('ymca_positions_id_position_seq', (SELECT COALESCE(MAX(id_position), 0) FROM ymca_positions));
+
 -- Collaborators
 INSERT INTO ymca_collaborators (rut, first_name, last_name, maternal_last_name, union_status_id)
 SELECT x.rut, x.first_name, x.last_name, x.maternal_last_name, u.id_union_status
