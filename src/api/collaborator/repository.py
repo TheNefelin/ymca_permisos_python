@@ -50,7 +50,6 @@ async def get_all(
     select(models.Collaborator)
     .options(
       selectinload(models.Collaborator.union_status),
-      selectinload(models.Collaborator.position),
       selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
     )
   )
@@ -73,7 +72,6 @@ async def get_by_id(
     select(models.Collaborator)
     .options(
       selectinload(models.Collaborator.union_status),
-      selectinload(models.Collaborator.position),
       selectinload(models.Collaborator.work_places).selectinload(models.WorkPlace.area),
     )
     .where(models.Collaborator.id_collaborator == id)
@@ -101,17 +99,8 @@ async def get_union_status_by_id(db: AsyncSession, id: int) -> models.UnionStatu
   return await db.get(models.UnionStatus, id)
 
 
-async def get_position_by_id(db: AsyncSession, id: int) -> models.Position | None:
-  return await db.get(models.Position, id)
-
-
 async def get_union_status_by_name(db: AsyncSession, name: str) -> models.UnionStatus | None:
   stmt = select(models.UnionStatus).where(func.lower(models.UnionStatus.name) == name.lower())
-  return (await db.execute(stmt)).scalar_one_or_none()
-
-
-async def get_position_by_name(db: AsyncSession, name: str) -> models.Position | None:
-  stmt = select(models.Position).where(func.lower(models.Position.name) == name.lower())
   return (await db.execute(stmt)).scalar_one_or_none()
 
 

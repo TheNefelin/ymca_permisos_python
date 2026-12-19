@@ -58,16 +58,6 @@ class UnionStatus(Base):
   collaborators: Mapped[list["Collaborator"]] = relationship(back_populates="union_status")
 
 
-class Position(Base):
-  __tablename__ = "ymca_positions"
-
-  id_position: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-  name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-  is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-  created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-  updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-
-
 # ======================================================================
 # Auth y usuarios
 # ======================================================================
@@ -139,14 +129,10 @@ class Collaborator(Base):
   union_status_id: Mapped[int] = mapped_column(
     Integer, ForeignKey("ymca_union_status.id_union_status"), nullable=False, default=1
   )
-  position_id: Mapped[int | None] = mapped_column(
-    Integer, ForeignKey("ymca_positions.id_position"), nullable=True
-  )
   created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
   updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
   union_status: Mapped["UnionStatus"] = relationship(back_populates="collaborators")
-  position: Mapped["Position | None"] = relationship()
   work_places: Mapped[list["WorkPlace"]] = relationship(
     secondary="ymca_collaborator_work_places", back_populates="collaborators"
   )

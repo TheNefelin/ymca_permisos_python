@@ -23,7 +23,7 @@ async def _seed_work_place(
 
 async def _seed_collaborator(db: AsyncSession, rut: str = "11111111-1") -> models.Collaborator:
   work_place = await _seed_work_place(db)
-  collaborator = models.Collaborator(position_id=1, 
+  collaborator = models.Collaborator(
     rut=rut,
     first_name="Ana",
     last_name="Pérez",
@@ -62,9 +62,9 @@ async def test_filter_collaborators_by_area_and_work_place(client: AsyncClient, 
   south = await _seed_work_place(
     db, area_name="ÁREA SUR", name="LUGAR DOS", address="CALLE SUR 456, CIUDAD TEST"
   )
-  in_north = models.Collaborator(position_id=1, rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
+  in_north = models.Collaborator(rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
   in_north.work_places.append(north)
-  in_south = models.Collaborator(position_id=1, rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
+  in_south = models.Collaborator(rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
   in_south.work_places.append(south)
   db.add_all([in_north, in_south])
   await db.flush()
@@ -99,17 +99,12 @@ async def test_list_union_statuses(client: AsyncClient):
 
 async def test_create_collaborator(client: AsyncClient, db: AsyncSession):
   work_place = await _seed_work_place(db)
-  position = models.Position(name="Cargo A")
-  db.add(position)
-  await db.flush()
-
   response = await client.post("/api/collaborators", json={
     "rut": "22222222-2",
     "first_name": "Luis",
     "last_name": "Gómez",
     "maternal_last_name": "Díaz",
     "union_status_id": 2,
-    "position_id": position.id_position,
     "work_place_ids": [work_place.id_work_place],
   })
   assert response.status_code == 201
@@ -117,7 +112,6 @@ async def test_create_collaborator(client: AsyncClient, db: AsyncSession):
   body = response.json()
   assert body["rut"] == "22222222-2"
   assert body["union_status"]["name"] == "Sindicalizado"
-  assert body["position"]["name"] == "Cargo A"
   assert body["work_places"][0]["name"] == "LUGAR UNO"
 
 
@@ -129,7 +123,6 @@ async def test_create_collaborator_duplicate_rut(client: AsyncClient, db: AsyncS
     "first_name": "Otra",
     "last_name": "Persona",
     "union_status_id": 1,
-    "position_id": 1,
   })
   assert response.status_code == 409
 
@@ -140,7 +133,6 @@ async def test_create_collaborator_invalid_rut(client: AsyncClient):
     "first_name": "Luis",
     "last_name": "Gómez",
     "union_status_id": 1,
-    "position_id": 1,
   })
   assert response.status_code == 400
 
@@ -151,7 +143,6 @@ async def test_create_collaborator_invalid_check_digit(client: AsyncClient):
     "first_name": "Luis",
     "last_name": "Gómez",
     "union_status_id": 1,
-    "position_id": 1,
   })
   assert response.status_code == 400
 
@@ -162,7 +153,6 @@ async def test_create_collaborator_unknown_union_status(client: AsyncClient):
     "first_name": "Luis",
     "last_name": "Gómez",
     "union_status_id": 999,
-    "position_id": 1,
   })
   assert response.status_code == 404
 
@@ -173,7 +163,6 @@ async def test_create_collaborator_unknown_work_place(client: AsyncClient):
     "first_name": "Luis",
     "last_name": "Gómez",
     "union_status_id": 1,
-    "position_id": 1,
     "work_place_ids": [999],
   })
   assert response.status_code == 404
@@ -191,7 +180,6 @@ async def test_update_collaborator(client: AsyncClient, db: AsyncSession):
     "last_name": "Pérez",
     "maternal_last_name": None,
     "union_status_id": 2,
-    "position_id": 1,
     "work_place_ids": [work_place.id_work_place],
   })
   assert response.status_code == 200
@@ -229,21 +217,19 @@ async def test_import_template(client: AsyncClient):
 
   content = response.json()["content"]
   assert content.splitlines()[0] == (
-    "rut,first_name,last_name,maternal_last_name,union_status,position,work_places"
+    "rut,first_name,last_name,maternal_last_name,union_status,work_places"
   )
 
 
 async def test_import_collaborators(client: AsyncClient, db: AsyncSession):
   existing = await _seed_collaborator(db)
   work_place = existing.work_places[0]
-  db.add(models.Position(name="Cargo A"))
-  await db.flush()
 
   content = "\n".join([
-    "rut,first_name,last_name,maternal_last_name,union_status,position,work_places",
-    f"22222222-2,Luis,Gómez,,No sindicalizado,Cargo A,{work_place.name}",
-    "11111111-1,Ana,Actualizada,,Sindicalizado,Cargo A,",
-    "33333333-3,Malo,RUT,,No sindicalizado,Cargo A,Lugar inexistente",
+    "rut,first_name,last_name,maternal_last_name,union_status,work_places",
+    f"22222222-2,Luis,Gómez,,No sindicalizado,{work_place.name}",
+    "11111111-1,Ana,Actualizada,,Sindicalizado,",
+    "33333333-3,Malo,RUT,,No sindicalizado,Lugar inexistente",
   ])
 
   response = await client.post("/api/collaborators/import", json={"content": content})
@@ -257,7 +243,6 @@ async def test_import_collaborators(client: AsyncClient, db: AsyncSession):
   assert "Lugar de trabajo" in body["failed"][0]["detail"]
 
   created = (await client.get("/api/collaborators?search=22222222")).json()["items"][0]
-  assert created["position"]["name"] == "Cargo A"
   assert created["work_places"][0]["name"] == work_place.name
 
   updated = (await client.get(f"/api/collaborators/{existing.id_collaborator}")).json()
@@ -272,7 +257,7 @@ async def test_list_collaborators_scoped_to_user_work_places(client: AsyncClient
     db, area_name="ÁREA SUR", name="LUGAR SUR", address="CALLE SUR 456, CIUDAD TEST"
   )
 
-  viewer = models.Collaborator(position_id=1, rut="33333333-3", first_name="Dir", last_name="Actor", union_status_id=1)
+  viewer = models.Collaborator(rut="33333333-3", first_name="Dir", last_name="Actor", union_status_id=1)
   viewer.work_places.append(north)
   db.add(viewer)
   await db.flush()
@@ -281,9 +266,9 @@ async def test_list_collaborators_scoped_to_user_work_places(client: AsyncClient
   director = models.User(
     email="director@test.com", user_role=director_role, collaborator_id=viewer.id_collaborator
   )
-  in_north = models.Collaborator(position_id=1, rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
+  in_north = models.Collaborator(rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1)
   in_north.work_places.append(north)
-  in_south = models.Collaborator(position_id=1, rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
+  in_south = models.Collaborator(rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1)
   in_south.work_places.append(south)
   db.add_all([director, in_north, in_south])
   await db.flush()

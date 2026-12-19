@@ -3,7 +3,6 @@ ENTITY_TABLES = {
   "areas": "ymca_areas",
   "work_places": "ymca_work_places",
   "union_status": "ymca_union_status",
-  "positions": "ymca_positions",
   "collaborators": "ymca_collaborators",
   "collaborator_work_places": "ymca_collaborator_work_places",
   "permissions": "ymca_permissions",

@@ -48,8 +48,6 @@ async def create(db: AsyncSession, data: dtos.CollaboratorRequest) -> dtos.Colla
   union_status = await repository.get_union_status_by_id(db, data.union_status_id)
   if not union_status:
     raise NotFoundError("Estatus sindical")
-  if data.position_id is not None and not await repository.get_position_by_id(db, data.position_id):
-    raise NotFoundError("Cargo")
 
   work_places = await _get_work_places(db, data.work_place_ids)
   entity = await repository.create(db, _payload(data), work_places)
@@ -75,8 +73,6 @@ async def update(db: AsyncSession, id: int, data: dtos.CollaboratorRequest) -> d
   union_status = await repository.get_union_status_by_id(db, data.union_status_id)
   if not union_status:
     raise NotFoundError("Estatus sindical")
-  if data.position_id is not None and not await repository.get_position_by_id(db, data.position_id):
-    raise NotFoundError("Cargo")
 
   work_places = await _get_work_places(db, data.work_place_ids)
   old_values = _snapshot(entity)
@@ -132,7 +128,6 @@ def _snapshot(entity: models.Collaborator) -> dict:
     "last_name": entity.last_name,
     "maternal_last_name": entity.maternal_last_name,
     "union_status_id": entity.union_status_id,
-    "position_id": entity.position_id,
     "work_place_ids": sorted(work_place.id_work_place for work_place in entity.work_places),
   }
 
@@ -148,7 +143,7 @@ async def _get_work_places(db: AsyncSession, ids: list[int]) -> list[models.Work
 
 
 IMPORT_COLUMNS = (
-  "rut", "first_name", "last_name", "maternal_last_name", "union_status", "position", "work_places",
+  "rut", "first_name", "last_name", "maternal_last_name", "union_status", "work_places",
 )
 IMPORT_REQUIRED_COLUMNS = ("rut", "first_name", "last_name")
 DEFAULT_UNION_STATUS = "No sindicalizado"
@@ -160,7 +155,7 @@ def import_template() -> str:
   writer.writerow(IMPORT_COLUMNS)
   writer.writerow([
     "12345678-5", "Ana", "Pérez", "Soto", "No sindicalizado",
-    "Secretario/a Administrativo", "Lugar de Trabajo 01|Lugar de Trabajo 02",
+    "Lugar de Trabajo 01|Lugar de Trabajo 02",
   ])
   return buffer.getvalue()
 
@@ -176,7 +171,11 @@ async def import_csv(db: AsyncSession, content: str) -> dtos.CollaboratorImportR
   failed: list[dtos.CollaboratorImportError] = []
 
   for index, raw in enumerate(reader, start=2):
-    row = {(key or "").strip().lower(): (value or "").strip() for key, value in raw.items()}
+    row = {
+      (key or "").strip().lower(): (value or "").strip()
+      for key, value in raw.items()
+      if key is not None
+    }
     rut = row.get("rut", "").upper()
     if not any(row.values()):
       continue
@@ -203,14 +202,6 @@ async def _build_import_request(db: AsyncSession, row: dict) -> dtos.Collaborato
   if not union_status:
     raise NotFoundError(f"Estatus sindical '{union_name}'")
 
-  position_name = row.get("position")
-  if not position_name:
-    raise BadRequestError("El cargo es obligatorio")
-  position = await repository.get_position_by_name(db, position_name)
-  if not position:
-    raise NotFoundError(f"Cargo '{position_name}'")
-  position_id = position.id_position
-
   place_names = [name.strip() for name in (row.get("work_places") or "").split("|") if name.strip()]
   places = await repository.get_work_places_by_names(db, place_names)
   found = {place.name.lower() for place in places}
@@ -224,6 +215,5 @@ async def _build_import_request(db: AsyncSession, row: dict) -> dtos.Collaborato
     last_name=row.get("last_name", ""),
     maternal_last_name=row.get("maternal_last_name") or None,
     union_status_id=union_status.id_union_status,
-    position_id=position_id,
     work_place_ids=[place.id_work_place for place in places],
   )

@@ -154,7 +154,7 @@ async def test_delete_work_place(client: AsyncClient, db: AsyncSession):
 
 async def test_delete_work_place_with_collaborator(client: AsyncClient, db: AsyncSession):
   work_place = await _seed_work_place(db)
-  collaborator = models.Collaborator(position_id=1, 
+  collaborator = models.Collaborator(
     rut="11111111-1", first_name="Ana", last_name="Pérez", union_status_id=1
   )
   collaborator.work_places.append(work_place)

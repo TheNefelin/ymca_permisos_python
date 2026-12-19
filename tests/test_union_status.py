@@ -83,7 +83,7 @@ async def test_delete_union_status_with_collaborator(client: AsyncClient, db: As
   status = models.UnionStatus(name="ESTATUS DOS", days=6)
   db.add(status)
   await db.flush()
-  db.add(models.Collaborator(position_id=1, 
+  db.add(models.Collaborator(
     rut="11111111-1", first_name="Ana", last_name="Pérez", union_status_id=status.id_union_status
   ))
   await db.flush()

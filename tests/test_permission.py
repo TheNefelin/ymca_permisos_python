@@ -20,7 +20,7 @@ async def _seed_catalogs(db: AsyncSession):
 
 
 async def _seed_collaborator(db: AsyncSession) -> models.Collaborator:
-  collaborator = models.Collaborator(position_id=1, 
+  collaborator = models.Collaborator(
     rut="11111111-1", first_name="Ana", last_name="Pérez", union_status_id=1
   )
   db.add(collaborator)

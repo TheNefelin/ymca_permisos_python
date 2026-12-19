@@ -16,7 +16,7 @@ async def test_list_users(client: AsyncClient):
 
 
 async def test_search_users_by_email_name_and_rut(client: AsyncClient, db: AsyncSession):
-  collaborator = models.Collaborator(position_id=1, 
+  collaborator = models.Collaborator(
     rut="11111111-1", first_name="Ana", last_name="Pérez", union_status_id=1
   )
   db.add(collaborator)
