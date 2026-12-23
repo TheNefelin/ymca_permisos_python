@@ -28,7 +28,7 @@ router = APIRouter(
 )
 async def get_permissions(
   params: Annotated[dtos.PaginationRequest, Depends()],
-  collaborator_id: int = Query(ge=1, description="Colaborador"),
+  collaborator_id: int | None = Query(default=None, ge=1, description="Colaborador"),
   year: int | None = Query(default=None, ge=2000, le=2100, description="Año calendario"),
   include_historical: bool = Query(default=False, description="Incluye estados finales (historial)"),
   scope: list[int] | None = Depends(get_work_place_scope),

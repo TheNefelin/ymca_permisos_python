@@ -19,43 +19,62 @@ def _year_filter(year: int | None):
   )
 
 
-async def count(
-  db: AsyncSession, collaborator_id: int, year: int | None, include_historical: bool = False
-) -> int:
-  stmt = select(func.count(models.Permission.id_permission)).where(
-    models.Permission.collaborator_id == collaborator_id
-  )
+def _list_filters(
+  collaborator_id: int | None, year: int | None, include_historical: bool,
+  work_place_scope: list[int] | None, only_requested: bool,
+) -> list:
+  filters = []
+  if collaborator_id is not None:
+    filters.append(models.Permission.collaborator_id == collaborator_id)
   year_filter = _year_filter(year)
   if year_filter is not None:
-    stmt = stmt.where(year_filter)
+    filters.append(year_filter)
+  if work_place_scope is not None:
+    filters.append(
+      models.Permission.collaborator.has(
+        models.Collaborator.work_places.any(
+          models.WorkPlace.id_work_place.in_(work_place_scope)
+        )
+      )
+    )
   if not include_historical:
-    stmt = stmt.where(
+    filters.append(
       models.Permission.permission_status.has(models.PermissionStatus.is_operational.is_(True))
     )
+  if only_requested:
+    filters.append(
+      models.Permission.permission_status.has(
+        models.PermissionStatus.counts_toward_limit.is_(False)
+      )
+    )
+  return filters
+
+
+async def count(
+  db: AsyncSession, collaborator_id: int | None, year: int | None,
+  include_historical: bool = False, work_place_scope: list[int] | None = None,
+  only_requested: bool = False,
+) -> int:
+  stmt = select(func.count(models.Permission.id_permission)).where(
+    *_list_filters(collaborator_id, year, include_historical, work_place_scope, only_requested)
+  )
   return (await db.execute(stmt)).scalar_one()
 
 
 async def get_all(
-  db: AsyncSession, collaborator_id: int, year: int | None, page: int = 1, limit: int = 20,
-  include_historical: bool = False,
+  db: AsyncSession, collaborator_id: int | None, year: int | None, page: int = 1, limit: int = 20,
+  include_historical: bool = False, work_place_scope: list[int] | None = None,
+  only_requested: bool = False,
 ) -> list[models.Permission]:
   stmt = (
     select(models.Permission)
     .options(
+      selectinload(models.Permission.collaborator),
       selectinload(models.Permission.permission_status),
       selectinload(models.Permission.details).selectinload(models.PermissionDetail.permission_period),
     )
-    .where(models.Permission.collaborator_id == collaborator_id)
-  )
-  year_filter = _year_filter(year)
-  if year_filter is not None:
-    stmt = stmt.where(year_filter)
-  if not include_historical:
-    stmt = stmt.where(
-      models.Permission.permission_status.has(models.PermissionStatus.is_operational.is_(True))
-    )
-  stmt = (
-    stmt.order_by(models.Permission.created_at.desc(), models.Permission.id_permission.desc())
+    .where(*_list_filters(collaborator_id, year, include_historical, work_place_scope, only_requested))
+    .order_by(models.Permission.created_at.desc(), models.Permission.id_permission.desc())
     .offset((page - 1) * limit)
     .limit(limit)
   )
@@ -153,6 +172,7 @@ async def get_by_id(db: AsyncSession, id: int) -> models.Permission | None:
   stmt = (
     select(models.Permission)
     .options(
+      selectinload(models.Permission.collaborator),
       selectinload(models.Permission.permission_status),
       selectinload(models.Permission.details).selectinload(models.PermissionDetail.permission_period),
     )

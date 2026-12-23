@@ -9,6 +9,19 @@ from src.main import app
 from src.models import models
 
 
+async def _seed_work_place(
+  db: AsyncSession, area_name: str = "ÁREA UNO", name: str = "LUGAR UNO",
+  address: str = "CALLE UNO 123, CIUDAD TEST",
+) -> models.WorkPlace:
+  area = models.Area(name=area_name)
+  db.add(area)
+  await db.flush()
+  work_place = models.WorkPlace(area_id=area.id_area, name=name, address=address)
+  db.add(work_place)
+  await db.flush()
+  return work_place
+
+
 async def _seed_catalogs(db: AsyncSession):
   full = models.PermissionPeriod(name="Jornada completa", value=Decimal("1.0"))
   half = models.PermissionPeriod(name="Medio día AM", value=Decimal("0.5"))
@@ -107,6 +120,63 @@ async def test_permission_summary_counts_only_granted(client: AsyncClient, db: A
 async def test_permissions_unknown_collaborator(client: AsyncClient):
   assert (await client.get("/api/permissions?collaborator_id=999")).status_code == 404
   assert (await client.get("/api/permissions/summary/999")).status_code == 404
+
+
+async def test_list_all_requested_permissions_without_collaborator(
+  client: AsyncClient, db: AsyncSession
+):
+  full, _half, requested, granted = await _seed_catalogs(db)
+  first = await _seed_collaborator(db)
+  second = models.Collaborator(
+    rut="22222222-2", first_name="Luis", last_name="Gómez", union_status_id=1
+  )
+  db.add(second)
+  await db.flush()
+  await _seed_permission(db, first, requested, date(2026, 3, 10), full)
+  await _seed_permission(db, second, granted, date(2026, 3, 11), full)
+
+  body = (await client.get("/api/permissions")).json()
+  assert body["total"] == 1
+  assert body["items"][0]["permission_status"]["name"] == "Solicitado"
+  assert body["items"][0]["collaborator"]["rut"] == "11111111-1"
+
+
+async def test_list_all_permissions_scoped_for_director(
+  client: AsyncClient, db: AsyncSession
+):
+  full, _half, requested, _granted = await _seed_catalogs(db)
+  north = await _seed_work_place(db, area_name="ÁREA NORTE", name="LUGAR NORTE")
+  south = await _seed_work_place(
+    db, area_name="ÁREA SUR", name="LUGAR SUR", address="CALLE SUR 456, CIUDAD TEST"
+  )
+
+  viewer = models.Collaborator(
+    rut="33333333-3", first_name="Dir", last_name="Actor", union_status_id=1
+  )
+  viewer.work_places.append(north)
+  in_north = models.Collaborator(
+    rut="11111111-1", first_name="Ana", last_name="Norte", union_status_id=1
+  )
+  in_north.work_places.append(north)
+  in_south = models.Collaborator(
+    rut="22222222-2", first_name="Luis", last_name="Sur", union_status_id=1
+  )
+  in_south.work_places.append(south)
+  db.add_all([viewer, in_north, in_south])
+  await db.flush()
+  await _seed_permission(db, in_north, requested, date(2026, 3, 10), full)
+  await _seed_permission(db, in_south, requested, date(2026, 3, 11), full)
+
+  director_role = await db.get(models.UserRole, 2)
+  director = models.User(
+    email="director@test.com", user_role=director_role, collaborator_id=viewer.id_collaborator
+  )
+  db.add(director)
+  await db.flush()
+  app.dependency_overrides[get_current_user] = lambda: director
+
+  body = (await client.get("/api/permissions")).json()
+  assert [item["collaborator"]["rut"] for item in body["items"]] == ["11111111-1"]
 
 
 async def test_get_permission_by_id(client: AsyncClient, db: AsyncSession):

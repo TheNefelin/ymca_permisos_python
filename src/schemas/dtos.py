@@ -283,8 +283,16 @@ class PermissionDetailResponse(AppModel):
   permission_period: PermissionPeriodResponse
 
 
+class PermissionCollaboratorSummary(AppModel):
+  id_collaborator: int
+  rut: str
+  first_name: str
+  last_name: str
+
+
 class PermissionResponse(AppModel):
   id_permission: int
+  collaborator: PermissionCollaboratorSummary
   permission_status: PermissionStatusResponse
   details: list[PermissionDetailResponse]
   total_days: float

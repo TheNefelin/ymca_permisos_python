@@ -35,6 +35,7 @@ async def _lock_collaborator_years(
 def _to_response(entity) -> dtos.PermissionResponse:
   return dtos.PermissionResponse(
     id_permission=entity.id_permission,
+    collaborator=dtos.PermissionCollaboratorSummary.model_validate(entity.collaborator),
     permission_status=dtos.PermissionStatusResponse.model_validate(entity.permission_status),
     details=[dtos.PermissionDetailResponse.model_validate(d) for d in entity.details],
     total_days=round(sum(float(d.permission_period.value) for d in entity.details), 1),
@@ -51,14 +52,23 @@ async def _get_status_id(db: AsyncSession, name: str) -> int:
 
 
 async def get_all(
-  db: AsyncSession, collaborator_id: int, year: int | None = None, page: int = 1, limit: int = 20,
+  db: AsyncSession, collaborator_id: int | None, year: int | None = None, page: int = 1, limit: int = 20,
   work_place_scope: list[int] | None = None, include_historical: bool = False,
 ) -> dtos.PaginationResponse[dtos.PermissionResponse]:
   # Valida existencia y alcance del colaborador (404 si no es visible).
-  await collaborator_service.get_by_id(db, collaborator_id, work_place_scope)
+  if collaborator_id is not None:
+    # Valida existencia y alcance del colaborador (404 si no es visible).
+    await collaborator_service.get_by_id(db, collaborator_id, work_place_scope)
 
-  total = await repository.count(db, collaborator_id, year, include_historical)
-  entities = await repository.get_all(db, collaborator_id, year, page, limit, include_historical)
+  # Sin colaborador: bandeja de solicitudes pendientes (solo Solicitado).
+  only_requested = collaborator_id is None and not include_historical
+
+  total = await repository.count(
+    db, collaborator_id, year, include_historical, work_place_scope, only_requested
+  )
+  entities = await repository.get_all(
+    db, collaborator_id, year, page, limit, include_historical, work_place_scope, only_requested
+  )
   return dtos.PaginationResponse(
     page=page, limit=limit, total=total, items=[_to_response(e) for e in entities],
   )
