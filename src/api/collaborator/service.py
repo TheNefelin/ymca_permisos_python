@@ -150,18 +150,26 @@ DEFAULT_UNION_STATUS = "No sindicalizado"
 
 
 def import_template() -> str:
+  # Excel (es) abre el CSV con ';' como separador de lista y espera BOM UTF-8
+  # para reconocer los acentos; con ',' deja todo en una sola columna.
   buffer = io.StringIO()
-  writer = csv.writer(buffer)
+  writer = csv.writer(buffer, delimiter=";")
   writer.writerow(IMPORT_COLUMNS)
   writer.writerow([
     "12345678-5", "Ana", "Pérez", "Soto", "No sindicalizado",
     "Lugar de Trabajo 01|Lugar de Trabajo 02",
   ])
-  return buffer.getvalue()
+  return "\ufeff" + buffer.getvalue()
+
+
+def _detect_delimiter(content: str) -> str:
+  first_line = next((line for line in content.splitlines() if line.strip()), "")
+  return ";" if first_line.count(";") >= first_line.count(",") else ","
 
 
 async def import_csv(db: AsyncSession, content: str) -> dtos.CollaboratorImportResponse:
-  reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")))
+  content = content.lstrip("\ufeff")
+  reader = csv.DictReader(io.StringIO(content), delimiter=_detect_delimiter(content))
   headers = {(name or "").strip().lower() for name in (reader.fieldnames or [])}
   missing = [column for column in IMPORT_REQUIRED_COLUMNS if column not in headers]
   if missing:

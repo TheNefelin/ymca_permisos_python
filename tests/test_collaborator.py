@@ -216,9 +216,12 @@ async def test_import_template(client: AsyncClient):
   assert response.status_code == 200
 
   content = response.json()["content"]
-  assert content.splitlines()[0] == (
-    "rut,first_name,last_name,maternal_last_name,union_status,work_places"
+  # BOM UTF-8 + separador ';': así Excel separa columnas y lee los acentos.
+  assert content.startswith("\ufeff")
+  assert content.lstrip("\ufeff").splitlines()[0] == (
+    "rut;first_name;last_name;maternal_last_name;union_status;work_places"
   )
+  assert "Pérez" in content.splitlines()[1]
 
 
 async def test_import_collaborators(client: AsyncClient, db: AsyncSession):
@@ -249,6 +252,20 @@ async def test_import_collaborators(client: AsyncClient, db: AsyncSession):
   assert updated["first_name"] == "Ana"
   assert updated["last_name"] == "Actualizada"
   assert updated["union_status"]["name"] == "Sindicalizado"
+
+
+async def test_import_collaborators_with_semicolon_delimiter(client: AsyncClient, db: AsyncSession):
+  # El archivo guardado desde Excel (es) viene con ';' y BOM: debe importar igual.
+  existing = await _seed_collaborator(db)
+
+  content = "\ufeff" + "\r\n".join([
+    "rut;first_name;last_name;maternal_last_name;union_status;work_places",
+    f"22222222-2;Luis;Gómez;;No sindicalizado;{existing.work_places[0].name}",
+  ])
+
+  response = await client.post("/api/collaborators/import", json={"content": content})
+  assert response.status_code == 200
+  assert response.json()["created"] == 1
 
 
 async def test_list_collaborators_scoped_to_user_work_places(client: AsyncClient, db: AsyncSession):

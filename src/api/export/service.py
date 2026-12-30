@@ -24,7 +24,7 @@ async def export_all(db: AsyncSession) -> bytes:
   buffer = io.BytesIO()
   with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
     for entity in ENTITY_TABLES:
-      archive.writestr(f"{entity}.csv", await repository.to_csv(db, entity))
+      archive.writestr(f"{entity}.csv", (await repository.to_csv(db, entity)).encode("utf-8-sig"))
     for name in EXTRA_FILES:
       path = PROJECT_ROOT / name
       if path.is_file():

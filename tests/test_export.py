@@ -11,7 +11,7 @@ async def test_export_entity_csv(client: AsyncClient):
   assert 'attachment; filename="union_status.csv"' in response.headers["content-disposition"]
 
   text = response.content.decode("utf-8-sig")
-  assert text.splitlines()[0].startswith("id_union_status,name")
+  assert text.splitlines()[0].startswith("id_union_status;name")
   assert "No sindicalizado" in text
 
 
